@@ -1,0 +1,181 @@
+%-----------------------------------------------------------------------------%
+\chapter{\babSatu}
+\label{bab:1}
+%-----------------------------------------------------------------------------%
+% Pada bab ini, akan dijelaskan tentang latar belakang dan permasalahan yang diselesaikan pada penelitian ini.
+
+
+%-----------------------------------------------------------------------------%
+\section{Latar Belakang}
+\label{sec:latarBelakang}
+%-----------------------------------------------------------------------------%
+Implementasi model \f{machine learning} pada perangkat \f{edge} menjadi tantangan signifikan dalam pengembangan aplikasi cerdas yang berjalan pada perangkat dengan sumber daya terbatas. Keterbatasan memori, daya komputasi, dan konsumsi energi pada perangkat \f{edge} menimbulkan kebutuhan akan teknik optimasi model yang efektif. Model \f{machine learning} yang kompleks seringkali memiliki ukuran yang besar dan membutuhkan sumber daya komputasi yang substansial, sehingga sulit diimplementasikan secara langsung pada perangkat \f{edge}.
+
+Tantangan ini semakin relevan seiring dengan meningkatnya kebutuhan untuk memproses data secara lokal pada perangkat \f{edge}, didorong oleh pertimbangan privasi, latensi, dan keterbatasan bandwidth. Implementasi model \f{machine learning} pada perangkat \f{edge} memungkinkan pemrosesan data secara lokal, mengurangi ketergantungan pada koneksi jaringan dan komputasi cloud. Dalam konteks HAR, komputasi \f{edge} menjadi krusial untuk aplikasi yang membutuhkan respons real-time dan privasi data sensor, seperti monitoring aktivitas kesehatan dan deteksi jatuh pada lansia.
+
+Teknik optimasi model seperti \f{pruning} dan \f{quantization} menawarkan solusi yang menjanjikan untuk mengatasi tantangan ini. \f{Pruning} bekerja dengan menghapus parameter model yang kurang signifikan, sementara \f{quantization} mengurangi presisi parameter untuk menghasilkan model yang lebih ringkas. Kombinasi kedua teknik ini memungkinkan pengurangan ukuran model secara signifikan sambil mempertahankan akurasi pada level yang dapat diterima. Penggunaan teknik optimasi ini menjadi krusial dalam memungkinkan implementasi model \f{machine learning} yang efisien pada perangkat dengan sumber daya terbatas.
+
+Dalam konteks perangkat \f{edge}, ESP32 dan ESP32-S3 merepresentasikan dua generasi platform dengan karakteristik yang berbeda. ESP32-S3 dilengkapi dengan kemampuan \f{Single Instruction, Multiple Data} (SIMD) yang tidak dimiliki ESP32 standar, membuka peluang untuk optimasi performa yang lebih baik. SIMD memungkinkan pemrosesan data paralel yang dapat meningkatkan efisiensi komputasi, terutama untuk operasi matriks yang umum dalam inferensi model \f{machine learning}. Perbandingan implementasi model teroptimasi pada kedua platform ini dapat memberikan wawasan berharga tentang pengaruh arsitektur hardware terhadap kinerja model.
+
+\f{Human Activity Recognition} (HAR) dipilih sebagai studi kasus implementasi karena karakteristiknya yang menantang dan relevansinya dengan aplikasi praktis. HAR memerlukan pemrosesan data sensor secara \f{real-time} dan membutuhkan akurasi yang tinggi untuk memberikan hasil yang reliable. Data dari sensor seperti akselerometer dan giroskop harus diproses secara efisien untuk menghasilkan klasifikasi aktivitas yang akurat. Karakteristik ini menjadikan HAR sebagai kandidat yang ideal untuk menguji efektivitas teknik optimasi model pada perangkat \f{edge}.
+
+Optimasi model untuk implementasi pada perangkat \f{edge} melibatkan berbagai trade-off yang perlu dipertimbangkan. Pengurangan ukuran model melalui \f{pruning} dan \f{quantization} dapat mempengaruhi akurasi, sementara arsitektur hardware yang berbeda dapat memberikan karakteristik performa yang berbeda. Pemahaman mendalam tentang trade-off ini penting untuk menghasilkan implementasi yang optimal sesuai dengan kebutuhan aplikasi spesifik.
+
+Penelitian ini bertujuan untuk mengeksplorasi dan mengevaluasi efektivitas teknik optimasi model, khususnya \f{pruning} dan \f{quantization}, dalam konteks implementasi pada ESP32 dan ESP32-S3. Dengan menggunakan HAR sebagai studi kasus, penelitian ini akan menganalisis dampak teknik optimasi terhadap berbagai metrik performa seperti ukuran model, kecepatan inferensi, dan akurasi. Hasil penelitian diharapkan dapat memberikan panduan praktis dalam optimasi model \f{machine learning} untuk implementasi pada perangkat \f{edge}, serta pemahaman lebih baik tentang pemanfaatan fitur hardware spesifik seperti SIMD dalam meningkatkan performa inferensi.
+
+%-----------------------------------------------------------------------------%
+\section{Rumusan Masalah}
+\label{sec:masalah}
+%-----------------------------------------------------------------------------%
+Berdasarkan latar belakang yang telah diuraikan, penelitian ini berfokus pada optimasi model \f{machine learning} untuk implementasi pada perangkat \f{edge}, dengan studi kasus \f{Human Activity Recognition} (HAR) pada ESP32 dan ESP32-S3. Rumusan masalah dalam penelitian ini adalah sebagai berikut:
+
+\begin{enumerate}
+    \item Bagaimana mengoptimalkan model \f{machine learning} menggunakan teknik \f{pruning} dan \f{quantization} agar dapat dijalankan secara efisien pada perangkat \f{edge} dengan sumber daya terbatas, khususnya ESP32 dan ESP32-S3?
+    
+    \item Bagaimana perbandingan kinerja model yang telah dioptimasi ketika diimplementasikan pada arsitektur yang berbeda (ESP32 tanpa SIMD vs ESP32-S3 dengan SIMD) dalam hal akurasi, \f{latency}, dan penggunaan sumber daya?
+    
+    \item Bagaimana \f{trade-off} antara ukuran model, akurasi, dan kecepatan inferensi yang dihasilkan dari penerapan teknik optimasi pada studi kasus HAR?
+\end{enumerate}
+
+Melalui penelitian ini, diharapkan dapat ditemukan pendekatan yang efektif dalam mengoptimasi model untuk implementasi pada perangkat \f{edge}, serta pemahaman yang lebih baik tentang pengaruh arsitektur hardware terhadap performa model yang telah dioptimasi.
+%\todo{Tuliskan permasalahan yang ingin diselesaikan. Bisa juga berbentuk pertanyaan}
+
+%-----------------------------------------------------------------------------%
+\section{Batasan Masalah}
+\label{sec:definisiMasalah}
+%-----------------------------------------------------------------------------%
+Untuk memfokuskan penelitian pada optimasi model \emph{Human Activity Recognition} (HAR) menggunakan teknik \emph{pruning} dan \emph{quantization} pada perangkat \emph{edge}, beberapa batasan masalah ditetapkan sebagai berikut:
+
+\begin{enumerate}
+    \item Perangkat \emph{edge} yang digunakan dibatasi pada \emph{ESP32} dan \emph{ESP32-S3} untuk menguji efektivitas teknik optimasi mengingat karakteristik arsitektur serta keterbatasan sumber daya komputasi dan memori yang dimilikinya.
+    
+    \item Data sensor yang digunakan untuk pengenalan aktivitas manusia (\emph{Human Activity Recognition}, HAR) terbatas pada sensor \emph{Accelerometer} dan \emph{Gyroscope}, guna menjaga kompleksitas pemrosesan data agar sesuai dengan kemampuan perangkat \emph{edge}.
+    
+    \item Jumlah aktivitas yang dikenali dibatasi pada aktivitas dasar seperti berjalan, berlari, duduk, berdiri, mengetik, serta naik/turun tangga. Aktivitas yang lebih kompleks atau memerlukan sensor tambahan tidak termasuk dalam cakupan penelitian ini.
+    
+    \item Teknik optimasi yang dieksplorasi difokuskan pada \emph{pruning} dan \emph{quantization} yang relevan dengan lingkungan \emph{edge computing}. Pendekatan optimasi lain yang tidak secara langsung dapat diterapkan pada \emph{ESP32} atau \emph{ESP32-S3} tidak dibahas.
+    
+    \item Evaluasi kinerja model difokuskan pada tiga metrik utama, yaitu: akurasi pengenalan aktivitas, \emph{latency} inferensi, dan penggunaan sumber daya (memori dan komputasi) pada \emph{ESP32} serta \emph{ESP32-S3}.
+    
+    \item Aspek keamanan dan privasi data tidak termasuk dalam ruang lingkup penelitian ini, mengingat fokus utama adalah pada optimasi model dan kinerja inferensi.
+    
+    \item Pengujian dan validasi dilakukan dalam lingkungan terkontrol (laboratorium), tidak mencakup kondisi dinamis atau kompleks di dunia nyata yang dapat mempengaruhi stabilitas dan kinerja model.
+\end{enumerate}
+
+Batasan-batasan tersebut ditetapkan untuk menjaga penelitian agar tetap fokus pada optimasi model HAR di perangkat \emph{edge}, sehingga menghasilkan kontribusi yang jelas dan terukur dalam konteks pengembangan model \emph{machine learning} yang efisien dan \emph{resource-aware}.
+
+%\todo{Umumnya ada asumsi atau batasan yang digunakan untuk menjawab pertanyaan-pertanyaan penelitian diatas.}
+
+
+
+%-----------------------------------------------------------------------------%
+%\subsection{Batasan Permasalahan}
+%\label{sec:batasanMasalah}
+%-----------------------------------------------------------------------------%
+%Berikut ini adalah asumsi yang digunakan sebagai batasan penelitian ini:
+%\begin{itemize}
+%	\item Salah satu batasannya adalah, ini hanya \f{template}.
+%\end{itemize}
+%\todo{Umumnya ada asumsi atau batasan yang digunakan untuk menjawab pertanyaan-pertanyaan penelitian diatas.}
+
+
+%-----------------------------------------------------------------------------%
+\section{Tujuan Penelitian}
+\label{sec:tujuan}
+%-----------------------------------------------------------------------------%
+Tujuan utama penelitian ini adalah mengoptimalkan model \emph{Human Activity Recognition} (HAR) dengan memanfaatkan teknik \emph{pruning} dan \emph{quantization} agar dapat diimplementasikan secara efisien pada perangkat \emph{edge}, khususnya \emph{ESP32} dan \emph{ESP32-S3}. Secara lebih khusus, tujuan penelitian ini meliputi:
+
+\begin{enumerate}
+    \item Mengembangkan model HAR berbasis \emph{machine learning} yang mampu mencapai keseimbangan antara akurasi dan efisiensi komputasi, sehingga dapat beroperasi secara andal pada perangkat dengan keterbatasan sumber daya.
+    
+    \item Menerapkan teknik \emph{pruning} dan \emph{quantization} untuk mengurangi ukuran serta kompleksitas model, tanpa mengorbankan performa prediksi secara signifikan.
+    
+    \item Mengevaluasi kinerja model yang telah dioptimasi pada perangkat \emph{ESP32} dan \emph{ESP32-S3}, ditinjau dari segi akurasi, \emph{latency} inferensi, serta efisiensi penggunaan memori dan daya komputasi.
+    
+    \item Menyusun alur kerja implementasi yang mencakup proses pelatihan, optimasi, dan \emph{deployment} model HAR ke perangkat \emph{edge}, sehingga dapat menjadi acuan bagi pengembang lainnya.
+    
+    \item Menganalisis \emph{trade-off} antara tingkat kompresi model, akurasi, \emph{latency}, dan konsumsi sumber daya, guna menemukan konfigurasi yang optimal untuk aplikasi HAR pada perangkat \emph{edge}.
+    
+    \item Memberikan rekomendasi \emph{best practices} bagi pengembang dan peneliti dalam mengimplementasikan model HAR yang teroptimasi pada perangkat \emph{edge}, khususnya dengan menggunakan teknik \emph{pruning} dan \emph{quantization}.
+    
+    \item Berkontribusi pada pengembangan aplikasi HAR yang lebih mudah diakses, efisien, dan terukur pada ekosistem \emph{Internet of Things} (IoT) dan \emph{wearable devices}, sehingga memperluas potensi adopsi dan inovasi.
+\end{enumerate}
+
+Dengan tercapainya tujuan-tujuan tersebut, penelitian ini diharapkan dapat mendorong efisiensi dan kinerja sistem HAR pada perangkat \emph{edge}, serta memberikan fondasi yang solid bagi pengembangan aplikasi serupa di masa depan.
+
+%\todo{Tuliskan tujuan penelitian Anda di bagian ini.}
+%-----------------------------------------------------------------------------%
+%\section{Posisi Penelitian}
+%\label{sec:posisiPenelitian}
+%-----------------------------------------------------------------------------%
+%\todo{Sebutkan posisi penelitian Anda. Ada baiknya jika Anda menggunakan gambar atau diagram. Template ini telah menyediakan contoh cara memasukkan gambar.}
+%--\begin{figure}
+	%\centering
+	%\includegraphics[width=0.4\textwidth]{assets/pics/makara.png}
+	%\caption{Penjelasan singkat terkait gambar.}
+	%\label{fig:research_position}
+%\end{figure}
+%\todo{Jelaskan \pic~\ref{fig:research_position} di sini.}
+
+
+%-----------------------------------------------------------------------------%
+%\section{Langkah Penelitian}
+%\label{sec:langkahPenelitian}
+%-----------------------------------------------------------------------------%
+%Berikut ini adalah langkah penelitian yang telah dilakukan:
+%\begin{enumerate}
+%	\item Tinjauan literatur \\
+%	Pada tahap ini, dipelajari teori-teori yang terkait dengan penelitian ini untuk mendapatkan konsep dasar yang dibutuhkan dalam mencapai tujuan penelitian.
+%	\item Analisis implementasi dan kesimpulan \\
+%	Pada tahap ini, digunakan studi kasus untuk analisis terkait kegunaan \f{template}. Setelah melakukan analisis tersebut, ditarik kesimpulan keseluruhan dari penelitian ini.
+%\end{enumerate}
+
+
+%-----------------------------------------------------------------------------%
+\section{Sistematika Penulisan}
+\label{sec:sistematikaPenulisan}
+%-----------------------------------------------------------------------------%
+Sistematika penulisan pada \type~ini disusun untuk memberikan alur yang terstruktur dalam membahas permasalahan, landasan teori, metodologi, hasil, hingga kesimpulan dan saran. Adapun sistematika penulisan dalam penelitian ini adalah sebagai berikut:
+
+\begin{enumerate}
+    \item {BAB I PENDAHULUAN}
+
+    Bab ini memuat latar belakang, rumusan masalah, batasan masalah, tujuan penelitian, serta sistematika penulisan. Bagian ini bertujuan memberikan konteks awal mengenai pentingnya optimasi model \emph{Human Activity Recognition} (HAR) pada perangkat \emph{edge} serta bagaimana penelitian ini akan dilaksanakan.
+    
+    \item {BAB II STUDI LITERATUR}
+    
+    Bab ini membahas landasan teori dan studi terdahulu yang relevan, meliputi:
+    \begin{itemize}
+        \item Konsep \emph{edge computing} untuk \emph{machine learning}
+        \item Teknik optimasi model seperti \emph{pruning} dan \emph{quantization}
+        \item Arsitektur perangkat \emph{ESP32} dan \emph{ESP32-S3} serta keterbatasannya
+        \item Pengenalan konsep HAR, metode yang digunakan, serta tren penelitian terkait
+    \end{itemize}
+    Pembahasan di bab ini akan menjadi dasar untuk pengembangan model dan metode optimasi pada bab selanjutnya.
+    
+    \item {BAB III PENGEMBANGAN DAN OPTIMASI MODEL}
+    
+    Bab ini menjelaskan proses desain sistem, pengumpulan dan preprocessing data, pengembangan model dasar HAR, serta penerapan teknik \emph{pruning} dan \emph{quantization}. Disajikan pula analisis \emph{trade-off} antara akurasi, \emph{latency}, dan penggunaan sumber daya untuk mendapatkan model yang optimal.
+    
+    \item {BAB IV IMPLEMENTASI DAN ANALISIS KOMPARATIF}
+    
+    Bab ini menyajikan hasil implementasi model yang telah dioptimasi pada perangkat \emph{ESP32} dan \emph{ESP32-S3}, serta membandingkannya dengan model sebelum optimasi. Penilaian dilakukan berdasarkan aspek akurasi, \emph{latency}, dan efisiensi penggunaan sumber daya. Selain itu, dilakukan analisis komparatif dengan hasil penelitian terkait lainnya. Pembahasan meliputi pemanfaatan fitur \emph{SIMD} pada \emph{ESP32-S3} dan pengambilan keputusan (\emph{AHP}) dalam pemilihan konfigurasi model terbaik.
+    
+    \item {BAB V KESIMPULAN DAN SARAN}
+    
+    Bab ini merangkum hasil penelitian, menjawab tujuan dan rumusan masalah, serta memberikan saran untuk pengembangan lebih lanjut. Bagian ini diharapkan dapat menjadi acuan untuk penelitian selanjutnya dalam implementasi HAR yang optimal pada perangkat \emph{edge}.
+\end{enumerate}
+
+Sebagai panduan visual, Gambar~\ref{fig:diagramAlurPenelitian} memperlihatkan diagram alur penelitian secara umum, dimulai dari identifikasi masalah, pengembangan model, optimasi, implementasi pada perangkat \emph{edge}, hingga evaluasi dan analisis komparatif.
+
+\begin{figure}d
+    \centering
+    \includegraphics[width=0.9\textwidth]{assets/pics/diagram_alur_penelitian.png}
+    \caption{Diagram Alur Penelitian Secara Umum}
+    \label{fig:diagramAlurPenelitian}
+\end{figure}
+
+Dengan sistematika dan alur yang terstruktur ini, pembaca dapat mengikuti perkembangan penelitian secara runtut, mulai dari konsep dasar hingga hasil akhir dan rekomendasi. Melalui langkah-langkah yang disusun, diharapkan penelitian ini dapat memberikan kontribusi signifikan dalam penerapan HAR yang efisien pada perangkat \emph{edge}.
+
+
+%\todo{Anda bisa mengubah atau menambahkan penjelasan singkat mengenai isi masing-masing bab. Setiap tugas akhir pasti ada yang berbeda pada bagian ini.}

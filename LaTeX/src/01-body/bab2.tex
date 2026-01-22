@@ -1,0 +1,1145 @@
+
+
+%-----------------------------------------------------------------------------%
+\chapter{\babDua}
+\label{bab:2}
+
+\section{Edge Computing dan Perangkat Edge}
+Bagian ini akan membahas mengenai konsep edge computing, karakteristik dan keterbatasan perangkat edge, ESP32 dan ESP32-S3 beserta konsep SIMD dan arsitektur Von Neumann.
+
+\subsection{Konsep Edge Computing}
+Edge computing merupakan paradigma komputasi yang membawa proses data dan layanan lebih dekat ke sumber data dan pengguna akhir. Konsep ini muncul sebagai respons terhadap limitasi cloud computing dalam menangani volume data yang semakin besar dari perangkat Internet of Things (IoT) serta kebutuhan akan latensi rendah untuk aplikasi real-time.
+
+Menurut Shi et al. \cite{shi2016edge}, edge computing didefinisikan sebagai "teknologi yang memungkinkan komputasi dilakukan di tepi jaringan pada data downstream atas nama layanan cloud dan data upstream atas nama layanan IoT". Dalam arsitektur edge computing, perangkat edge berperan sebagai node komputasi yang berada di antara perangkat IoT dan cloud.
+
+Komponen utama dalam arsitektur edge computing meliputi:
+\begin{itemize}
+\item Perangkat edge yang melakukan pra-pemrosesan data
+\item Sensor dan aktuator IoT sebagai sumber data
+\item Infrastruktur jaringan untuk konektivitas
+\item Platform manajemen untuk orkestra layanan
+\end{itemize}
+
+Dengan memproses data lebih dekat ke sumbernya, edge computing memberikan beberapa keuntungan:
+\begin{itemize}
+\item Pengurangan latensi komunikasi dengan cloud
+\item Penghematan bandwidth jaringan
+\item Peningkatan privasi karena data sensitif dapat diproses secara lokal
+\item Kehandalan sistem yang lebih baik karena mengurangi ketergantungan pada koneksi cloud
+\end{itemize}
+
+Dalam konteks Human Activity Recognition (HAR), edge computing memungkinkan pemrosesan data sensor secara lokal pada perangkat wearable atau mobile, sehingga dapat memberikan umpan balik real-time kepada pengguna tanpa harus mengirim data mentah ke cloud \cite{shi2016edge}.
+
+\subsection{Karakteristik dan Keterbatasan Perangkat Edge}
+Perangkat edge memiliki karakteristik yang membedakannya dari infrastruktur cloud tradisional. Perangkat ini dirancang untuk beroperasi dalam lingkungan dengan konektivitas jaringan tidak stabil dan sumber daya energi terbatas \cite{shi2016edge}.
+
+Karakteristik utama perangkat edge meliputi:
+\begin{itemize}
+\item Daya komputasi terbatas dibandingkan server cloud
+\item Kapasitas penyimpanan kecil, umumnya dalam kisaran megabyte
+\item Ketergantungan pada sumber daya energi portable seperti baterai
+\item Konektivitas jaringan yang tidak selalu stabil
+\item Lokasi fisik yang tersebar dan dekat dengan sumber data
+\end{itemize}
+
+Keterbatasan sumber daya ini menciptakan tantangan spesifik dalam implementasi aplikasi machine learning:
+
+1. Memori Terbatas:
+   - RAM yang tersedia untuk eksekusi model terbatas
+   - Penyimpanan flash untuk kode program dan model terbatas
+   - Kebutuhan manajemen memori yang efisien
+
+2. Daya Komputasi:
+   - Prosesor dengan frekuensi lebih rendah dibanding server
+   - Kapabilitas pemrosesan paralel terbatas
+   - Perlu optimasi operasi matematis intensif
+
+3. Konsumsi Energi:
+   - Batasan penggunaan daya untuk memperpanjang masa pakai baterai
+   - Kebutuhan mode hemat energi untuk operasi jangka panjang
+   - Trade-off antara performa dan efisiensi energi
+
+Meskipun memiliki keterbatasan, perangkat edge menawarkan keunggulan dalam hal latensi rendah dan kemampuan operasi dalam lingkungan dengan konektivitas terbatas. Desain aplikasi untuk perangkat edge perlu mempertimbangkan trade-off antara akurasi, kecepatan pemrosesan, dan efisiensi energi \cite{shi2016edge}.
+
+Untuk mengatasi keterbatasan ini, beberapa strategi dapat diterapkan:
+\begin{itemize}
+\item Optimasi model machine learning melalui pruning dan quantization
+\item Penggunaan arsitektur model yang ringan dan efisien
+\item Pemanfaatan fitur hardware spesifik seperti SIMD
+\item Manajemen memori dan penyimpanan yang cermat
+\item Implementasi mekanisme power management yang adaptif
+\end{itemize}
+
+\subsection{ESP32 dan ESP32-S3: Arsitektur dan Kapabilitas}
+ESP32 dan ESP32-S3 adalah system-on-chip (SoC) yang dikembangkan oleh Espressif Systems untuk aplikasi edge computing. Kedua chip ini menggabungkan mikroprosesor dual-core, konektivitas Wi-Fi dan Bluetooth, serta berbagai periferal I/O dalam satu paket.
+
+\begin{table}[h!]
+\centering
+\caption{Perbandingan Spesifikasi ESP32 dan ESP32-S3}
+\label{tab:esp32_comparison}
+\begin{tabular}{|l|c|c|}
+\hline
+\textbf{Fitur} & \textbf{ESP32} & \textbf{ESP32-S3} \\
+\hline
+Arsitektur & Xtensa LX6 32-bit & Xtensa LX7 32-bit \\
+\hline
+Frekuensi CPU & Hingga 240 MHz & Hingga 240 MHz \\
+\hline
+SRAM & 520 KB & 512 KB \\
+\hline
+ROM & 448 KB & 384 KB \\
+\hline
+Flash Memory & 4 MB & 16 MB \\
+\hline
+PSRAM & - & 8 MB \\
+\hline
+Bluetooth & 4.2 & 5.0 (LE) \\
+\hline
+Wi-Fi & 802.11 b/g/n & 802.11 b/g/n \\
+\hline
+Dukungan SIMD & Tidak & Ya \\
+\hline
+Deep Sleep & 10 µA & 8 µA \\
+\hline
+\end{tabular}
+\end{table}
+
+ESP32-S3 menawarkan beberapa peningkatan signifikan dibandingkan ESP32 \cite{espressif2023esp32s3}:
+
+\begin{itemize}
+\item Arsitektur prosesor yang lebih baru dengan dukungan instruksi SIMD
+\item Kapasitas flash dan PSRAM yang lebih besar untuk aplikasi kompleks
+\item Fitur keamanan yang lebih canggih termasuk enkripsi flash
+\item Konsumsi daya lebih efisien dalam mode deep sleep
+\item Peningkatan kapabilitas machine learning
+\end{itemize}
+
+Kedua chip ini mendukung berbagai peripheral untuk antarmuka dengan sensor dan aktuator:
+\begin{itemize}
+\item Antarmuka I2C dan SPI untuk komunikasi sensor
+\item ADC dan DAC untuk pemrosesan sinyal analog
+\item GPIO untuk kontrol digital
+\item Timer dan PWM untuk aplikasi timing-sensitive
+\end{itemize}
+
+Dalam konteks implementasi HAR, perbedaan utama terletak pada dukungan SIMD di ESP32-S3 yang dapat mempercepat operasi matriks dan vektor dalam inferensi model machine learning. ESP32-S3 juga menyediakan kapasitas memori yang lebih besar, memungkinkan implementasi model yang lebih kompleks \cite{espressif2023esp32s3}.
+
+\subsection{Arsitektur Von Neumann dan SIMD}
+Arsitektur Von Neumann merupakan konsep fundamental dalam desain komputer modern. Dikembangkan oleh John von Neumann pada tahun 1945, arsitektur ini menggabungkan unit pemrosesan dan memori dalam satu sistem terintegrasi \cite{hennessy2011computer}. Dalam konteks Human Activity Recognition (HAR) menggunakan data gyroscope dan accelerometer, pemahaman tentang arsitektur ini penting untuk optimasi kinerja pada perangkat edge seperti ESP32 dan ESP32-S3.
+
+\begin{figure}[h!]
+    \centering
+    \includegraphics[width=0.8\textwidth]{assets/pics/von_neumann_arch.png}
+    \caption{Arsitektur Von Neumann}
+    \label{fig:von_neumann}
+\end{figure}
+
+Arsitektur Von Neumann terdiri dari beberapa komponen utama:
+\begin{itemize}
+\item Unit Pemrosesan Pusat (CPU)
+\item Unit Memori
+\item Unit Input/Output
+\item Bus Sistem
+\end{itemize}
+
+Meskipun arsitektur ini telah terbukti efektif, ia menghadapi tantangan dalam pemrosesan data paralel yang intensif, seperti yang diperlukan dalam aplikasi HAR. Hal ini disebabkan oleh apa yang dikenal sebagai "bottleneck Von Neumann", di mana transfer data antara CPU dan memori dapat menjadi hambatan kinerja.
+
+\begin{figure}[h!]
+    \centering
+    \includegraphics[width=0.8\textwidth]{assets/pics/simd_comparison.png}
+    \caption{Perbandingan Pemrosesan Tanpa dan Dengan SIMD}
+    \label{fig:simd_comparison}
+\end{figure}
+
+Untuk mengatasi keterbatasan ini, teknologi Single Instruction, Multiple Data (SIMD) telah dikembangkan. SIMD memungkinkan satu instruksi untuk beroperasi pada beberapa titik data secara bersamaan, yang sangat menguntungkan untuk pemrosesan sinyal digital dan aplikasi pembelajaran mesin seperti HAR.
+
+Dalam konteks ESP32 dan ESP32-S3, perbedaan utama terletak pada dukungan SIMD:
+\begin{enumerate}
+\item ESP32: Tidak memiliki dukungan SIMD bawaan.
+\item ESP32-S3: Dilengkapi dengan dukungan SIMD, memungkinkan pemrosesan paralel yang lebih efisien.
+\end{enumerate}
+
+Penggunaan SIMD pada ESP32-S3 dapat secara signifikan meningkatkan kinerja dalam tugas-tugas yang memerlukan komputasi intensif, seperti inferensi model HAR. Sebagai contoh, operasi matriks $\mathbf{A}$ pada vektor input $\mathbf{x}$ dapat diparalelkan, meningkatkan throughput hingga 4x lipat untuk operasi 32-bit floating-point.
+
+Persamaan berikut mengilustrasikan operasi matriks-vektor yang dapat dioptimalkan menggunakan SIMD:
+\begin{equation}
+\mathbf{y} = \mathbf{A}\mathbf{x}
+\end{equation}
+di mana $\mathbf{y}$ adalah vektor output, $\mathbf{A}$ adalah matriks bobot, dan $\mathbf{x}$ adalah vektor input yang berisi data sensor.
+
+\section{Human Activity Recognition (HAR)}
+Bagian ini akan membahas definisi, konsep dasar, serta sensor dan dataset yang digunakan untuk aplikasi HAR.
+
+\subsection{Definisi dan Konsep Dasar HAR}
+Human Activity Recognition (HAR) adalah proses otomatis untuk mendeteksi dan mengidentifikasi aktivitas manusia menggunakan teknik pengolahan data dan pembelajaran mesin \cite{arshad2022human}. HAR bertujuan mengenali berbagai aktivitas seperti berjalan, berlari, duduk, atau aktivitas sehari-hari lainnya berdasarkan data dari sensor atau kamera.
+Konsep dasar HAR melibatkan tahapan:
+\begin{itemize}
+\item Akuisisi data dari sensor atau kamera
+\item Pra-pemrosesan dan ekstraksi fitur dari data mentah
+\item Klasifikasi aktivitas menggunakan algoritma pembelajaran mesin
+\item Evaluasi dan optimasi model HAR
+\end{itemize}
+HAR dapat dikategorikan menjadi HAR berbasis visi (menggunakan data video/gambar) dan HAR berbasis sensor (menggunakan data dari sensor wearable atau smartphone) \cite{straczkiewicz2021human}.
+Perkembangan IoT dan perangkat wearable mendorong kemajuan signifikan HAR dalam beberapa tahun terakhir. Beberapa perkembangan meliputi:
+\begin{itemize}
+\item Pemanfaatan sensor smartphone untuk HAR, menggunakan akselerometer, giroskop, dan sensor lainnya \cite{straczkiewicz2021human}
+\item Penggunaan wearable devices khusus untuk mengumpulkan data aktivitas \cite{straczkiewicz2021human}
+\item Integrasi HAR dengan platform IoT untuk pemantauan aktivitas real-time \cite{arshad2022human}
+\item Pengembangan algoritma deep learning untuk mempelajari fitur kompleks dari data sensor \cite{arshad2022human}
+\end{itemize}
+HAR memiliki aplikasi di berbagai bidang:
+\begin{itemize}
+\item Kesehatan: Pemantauan aktivitas fisik pasien, deteksi jatuh pada lansia \cite{straczkiewicz2021human}
+\item Keamanan: Deteksi perilaku mencurigakan dalam video pengawasan \cite{arshad2022human}
+\item Olahraga: Analisis performa atlet dan pemantauan latihan \cite{arshad2022human}
+\item Smart home: Otomatisasi rumah berdasarkan aktivitas penghuni \cite{arshad2022human}
+\end{itemize}
+
+\subsection{Sensor untuk HAR}
+Sensor merupakan komponen penting dalam sistem HAR. Dua jenis sensor yang umum digunakan adalah gyroscope dan accelerometer dari kategori sensor inersia untuk mengukur pergerakan dan orientasi.
+Gyroscope menggunakan struktur resonansi MEMS untuk mendeteksi rotasi. Ketika terjadi rotasi, gaya Coriolis menyebabkan perubahan kapasitansi pada struktur sensing yang dikonversi menjadi sinyal listrik proporsional dengan kecepatan sudut \cite{wang2004analysis}. Data gyroscope berupa kecepatan sudut dalam derajat per detik untuk sumbu x, y, dan z.
+Accelerometer MEMS menggunakan prinsip kapasitif, dimana massa proof bergerak saat terjadi percepatan. Pergerakan ini mengubah kapasitansi yang dikonversi menjadi tegangan proporsional dengan percepatan \cite{awasthi2015mems}. Data accelerometer dalam satuan g (1 g = 9.8 m/s$^2$) untuk sumbu x, y, dan z.
+Pada penelitian ini digunakan sensor BM160 yang mengintegrasikan accelerometer dan gyroscope dalam satu paket. BM160 memiliki keunggulan:
+\begin{itemize}
+\item Integrasi sensor untuk pengukuran gerakan 6-DoF \cite{xia2020lstm}
+\item Konsumsi daya rendah (925 $\mu$A) pada operasi penuh \cite{bosch2023bmi160}
+\item Resolusi 16-bit untuk kedua sensor \cite{bosch2023bmi160}
+\item Buffer FIFO 1024 byte untuk pengumpulan data jangka panjang \cite{bosch2023bmi160}
+\end{itemize}
+Spesifikasi kunci BM160:
+\begin{table}[h!]
+\centering
+\begin{tabular}{|c|c|c|c|c|}
+\hline
+Parameter & Accelerometer & Gyroscope & ODR Acc & ODR Gyro \\
+\hline
+Range & $\pm$16g & $\pm$2000°/s & 1600 Hz & 3200 Hz \\
+\hline
+Noise density & 180 $\mu$g/$\sqrt{\text{Hz}}$ & 0.007 °/s/$\sqrt{\text{Hz}}$ & - & - \\
+\hline
+Resolution & 16-bit & 16-bit & - & - \\
+\hline
+\end{tabular}
+\caption{Spesifikasi BM160 untuk HAR}
+\end{table}
+\subsection{Dataset WISDM}
+Dataset WISDM (Wireless Sensor Data Mining) Smartphone and Smartwatch Activity and Biometrics merupakan dataset publik signifikan untuk penelitian HAR \cite{misc_wisdm_smartphone_and_smartwatch_activity_and_biometrics_dataset__507}. Dataset ini dikembangkan oleh WISDM Lab di Fordham University dengan karakteristik:
+\begin{itemize}
+\item Menggunakan 51 subjek
+\item Mencakup 18 aktivitas sehari-hari
+\item Data dari smartphone (Google Nexus 5/5X, Samsung Galaxy S5) dan smartwatch (LG G Watch)
+\item Menggunakan sensor accelerometer dan gyroscope
+\item Frekuensi sampling 20 Hz
+\item Total 15.630.426 data point
+\end{itemize}
+Dataset menyediakan data mentah berupa time series sensor dan data olahan dalam bentuk contoh berlabel menggunakan metode sliding window 10 detik \cite{kwapisz2011wisdm}. Dataset ini memiliki keunikan dalam cakupan aktivitas berbasis tangan dan non-tangan, serta potensi untuk penelitian biometrik.
+
+\section{Model Machine Learning untuk HAR}
+
+Bab ini membahas lima jenis model \textit{machine learning} yang digunakan untuk \textit{Human Activity Recognition} (HAR), yaitu \textit{shallow models}, \textit{deep models}, \textit{convolutional neural networks} (CNN) 1D, \textit{recurrent neural networks} (RNN) dengan \textit{gated recurrent units} (GRU), dan kombinasi \textit{long short-term memory} (LSTM) dengan CNN (LSTM-CNN).
+
+\subsection{Model Ringan (Shallow Network)}
+Shallow Network merupakan arsitektur jaringan saraf sederhana dengan satu hidden layer \cite{chollet2021deep}. Kesederhanaan arsitektur ini membuatnya cocok untuk implementasi pada perangkat dengan sumber daya terbatas.
+\begin{center}
+\includegraphics[width=0.36\textwidth]{assets/pics/arsitektur_shallow_vis.png}
+\captionof{figure}{Ilustrasi arsitektur Shallow Network}
+\label{fig:shallow-concept}
+\end{center}
+Arsitektur ini bekerja dengan tiga komponen utama \cite{zhang2023dive}:
+\begin{itemize}
+\item Input layer: Menerima fitur dari data sensor
+\item Hidden layer: Melakukan transformasi non-linear dengan fungsi aktivasi
+\item Output layer: Menghasilkan prediksi kelas aktivitas
+\end{itemize}
+
+\textbf{Prinsip Kerja Shallow Network}
+Shallow Network bekerja dengan prinsip sebagai berikut \cite{geron2019hands}:
+\begin{itemize}
+\item Menggunakan satu atau dua lapisan tersembunyi antara input dan output
+\item Menerapkan fungsi aktivasi non-linear pada neuron
+\item Mengoptimalkan bobot jaringan menggunakan algoritma \f{backpropagation}
+\end{itemize}
+
+\paragraph{Persamaan Matematika}
+Untuk kasus klasifikasi multi-kelas dalam HAR, Shallow Network dapat dirumuskan sebagai berikut \cite{zhang2023dive}:
+
+Diberikan data pelatihan ${(\mathbf{x}i, y_i)}{i=1}^n$, di mana $\mathbf{x}_i \in \mathbb{R}^d$ dan $y_i \in {1, 2, ..., K}$, Shallow Network dengan satu lapisan tersembunyi dapat didefinisikan sebagai:
+
+\begin{equation}
+\mathbf{h} = f(\mathbf{W}_1\mathbf{x} + \mathbf{b}_1)
+\label{eq:shallow_hidden_layer}
+\end{equation}
+
+\begin{equation}
+\mathbf{y} = \text{softmax}(\mathbf{W}_2\mathbf{h} + \mathbf{b}_2)
+\label{eq:shallow_output_layer}
+\end{equation}
+
+di mana:
+\begin{itemize}
+\item $\mathbf{x} \in \mathbb{R}^d$ adalah vektor input
+\item $\mathbf{h} \in \mathbb{R}^m$ adalah output lapisan tersembunyi
+\item $\mathbf{y} \in \mathbb{R}^K$ adalah output jaringan
+\item $\mathbf{W}_1 \in \mathbb{R}^{m \times d}$ dan $\mathbf{W}_2 \in \mathbb{R}^{K \times m}$ adalah matriks bobot
+\item $\mathbf{b}_1 \in \mathbb{R}^m$ dan $\mathbf{b}_2 \in \mathbb{R}^K$ adalah vektor bias
+\item $f(\cdot)$ adalah fungsi aktivasi non-linear (misalnya ReLU atau tanh)
+\item $\text{softmax}(\mathbf{z})i = \frac{\exp(z_i)}{\sum{j=1}^K \exp(z_j)}$ adalah fungsi softmax
+\end{itemize}
+
+Fungsi objektif yang umum digunakan adalah \f{cross-entropy loss} \cite{geron2019hands}:
+
+\begin{equation}
+L = -\frac{1}{n}\sum_{i=1}^n\sum_{k=1}^K y_{ik} \log(\hat{y}_{ik})
+\label{eq:shallow_loss_function}
+\end{equation}
+
+di mana $y_{ik}$ adalah label sebenarnya (one-hot encoded) dan $\hat{y}_{ik}$ adalah prediksi jaringan untuk sampel ke-$i$ dan kelas ke-$k$.
+
+
+\subsection{Model Dalam (Deep Network)}
+Deep Network atau Multi-Layer Perceptron (MLP) memperluas konsep Shallow Network dengan menambahkan multiple hidden layer \cite{geron2019hands}. Pendekatan ini memungkinkan model mempelajari representasi yang lebih kompleks.
+\begin{center}
+\includegraphics[width=0.36\textwidth]{assets/pics/arsitektur_mlp_vis.png}
+\captionof{figure}{Ilustrasi arsitektur Deep Network}
+\label{fig:mlp-concept}
+\end{center}
+Setiap layer melakukan transformasi:
+\begin{equation}
+\mathbf{h}^{(l)} = f(\mathbf{W}^{(l)}\mathbf{h}^{(l-1)} + \mathbf{b}^{(l)})
+\end{equation}
+Dimana $f$ adalah fungsi aktivasi non-linear seperti ReLU atau tanh.
+
+\subsubsection{Prinsip Kerja MLP}
+MLP bekerja dengan prinsip sebagai berikut:
+\begin{itemize}
+\item Menggunakan multiple lapisan tersembunyi antara input dan output
+\item Menerapkan fungsi aktivasi non-linear pada setiap neuron di setiap lapisan
+\item Mengoptimalkan bobot jaringan menggunakan algoritma \f{backpropagation} dan optimisasi gradien
+\item Memanfaatkan teknik regularisasi untuk mencegah \f{overfitting}
+\end{itemize}
+\subsubsection{Persamaan Matematika}
+Untuk kasus klasifikasi multi-kelas dalam HAR menggunakan MLP, formulasi matematikanya dapat dinyatakan sebagai berikut:
+Diberikan data pelatihan ${(\mathbf{x}i, y_i)}{i=1}^n$, di mana $\mathbf{x}_i \in \mathbb{R}^d$ dan $y_i \in {1, 2, ..., K}$, MLP dengan $L$ lapisan tersembunyi dapat didefinisikan sebagai:
+\begin{equation}
+\mathbf{h}^{(1)} = f(\mathbf{W}^{(1)}\mathbf{x} + \mathbf{b}^{(1)})
+\label{eq:mlp_hidden_layer_1}
+\end{equation}
+\begin{equation}
+\mathbf{h}^{(l)} = f(\mathbf{W}^{(l)}\mathbf{h}^{(l-1)} + \mathbf{b}^{(l)}), \quad \text{untuk } l = 2, ..., L
+\label{eq:mlp_hidden_layer_l}
+\end{equation}
+\begin{equation}
+\mathbf{y} = \text{softmax}(\mathbf{W}^{(L+1)}\mathbf{h}^{(L)} + \mathbf{b}^{(L+1)})
+\label{eq:mlp_output_layer}
+\end{equation}
+di mana:
+\begin{itemize}
+\item $\mathbf{x} \in \mathbb{R}^d$ adalah vektor input
+\item $\mathbf{h}^{(l)} \in \mathbb{R}^{m_l}$ adalah output lapisan tersembunyi ke-$l$
+\item $\mathbf{y} \in \mathbb{R}^K$ adalah output jaringan
+\item $\mathbf{W}^{(l)} \in \mathbb{R}^{m_l \times m_{l-1}}$ adalah matriks bobot untuk lapisan ke-$l$
+\item $\mathbf{b}^{(l)} \in \mathbb{R}^{m_l}$ adalah vektor bias untuk lapisan ke-$l$
+\item $f(\cdot)$ adalah fungsi aktivasi non-linear (misalnya ReLU, tanh, atau sigmoid)
+\item $\text{softmax}(\mathbf{z})i = \frac{\exp(z_i)}{\sum{j=1}^K \exp(z_j)}$ adalah fungsi softmax
+\end{itemize}
+Fungsi objektif yang umum digunakan adalah \f{cross-entropy loss} dengan regularisasi $L_2$:
+\begin{equation}
+L = -\frac{1}{n}\sum_{i=1}^n\sum_{k=1}^K y_{ik} \log(\hat{y}{ik}) + \lambda \sum{l=1}^{L+1} |\mathbf{W}^{(l)}|_F^2
+\label{eq:mlp_loss_function}
+\end{equation}
+di mana $y_{ik}$ adalah label sebenarnya (one-hot encoded), $\hat{y}_{ik}$ adalah prediksi jaringan untuk sampel ke-$i$ dan kelas ke-$k$, $\lambda$ adalah parameter regularisasi, dan $|\cdot|_F$ adalah norma Frobenius.
+
+\subsection{Model Konvolusional (1D-CNN)}
+1D Convolutional Neural Network (1D-CNN) dirancang khusus untuk data sequential seperti time series dari sensor \cite{sayad2023computer}. Model ini menggunakan operasi konvolusi untuk mendeteksi pola lokal dalam data.
+\begin{center}
+\includegraphics[width=0.36\textwidth]{assets/pics/arsitektur_cnn_vis.png}
+\captionof{figure}{Ilustrasi arsitektur CNN}
+\label{fig:cnn-concept}
+\end{center}
+CNN sangat efektif untuk tugas-tugas pemrosesan data dengan struktur grid, seperti citra dan data deret waktu \cite{xia2020lstm, chollet2021deep}.
+
+\subsubsection{Arsitektur \f{Convolutional Neural Network} (CNN)}
+Arsitektur CNN umumnya terdiri dari beberapa komponen utama:
+\begin{itemize}
+\item Lapisan Konvolusi
+\item Fungsi Aktivasi
+\item Lapisan Pooling
+\item Lapisan Fully Connected
+\end{itemize}
+
+\subsubsection{Operasi Konvolusi}
+Operasi konvolusi adalah inti dari CNN. Secara matematis, operasi konvolusi 2D dapat dinyatakan sebagai:
+\begin{equation}
+(\mathbf{I} * \mathbf{K})(i, j) = \sum_{m}\sum_{n} \mathbf{I}(i+m, j+n) \cdot \mathbf{K}(m, n)
+\label{eq:operasi_konvolusi}
+\end{equation}
+di mana $\mathbf{I}$ adalah matriks input, $\mathbf{K}$ adalah matriks kernel konvolusi, $(i,j)$ adalah posisi pada \f{feature map} output, dan $m$ dan $n$ adalah indeks untuk menjelajahi kernel konvolusi \cite{geron2019hands}.
+
+\subsubsection{Stride dan Padding}
+\f{Stride} ($s$) menentukan langkah pergeseran kernel. Dengan mempertimbangkan \f{stride}, persamaan konvolusi menjadi:
+\begin{equation}
+(\mathbf{I} * \mathbf{K})(i, j) = \sum_{m}\sum_{n} \mathbf{I}(s \cdot i+m, s \cdot j+n) \cdot \mathbf{K}(m, n)
+\label{eq:konvolusi_dengan_stride}
+\end{equation}
+\f{Padding} ($p$) adalah penambahan nilai (biasanya nol) di sekitar input. Dengan \f{padding}, ukuran output ($O$) dari konvolusi dapat dihitung sebagai:
+\begin{equation}
+O = \frac{W - F + 2P}{S} + 1
+\label{eq:ukuran_output_konvolusi}
+\end{equation}
+di mana $W$ adalah lebar input, $F$ adalah ukuran filter, $P$ adalah nilai \f{padding}, dan $S$ adalah nilai \f{stride} \cite{sayad2023computer}.
+
+\subsubsection{Fungsi Aktivasi}
+Fungsi aktivasi non-linear digunakan setelah setiap operasi konvolusi. ReLU (Rectified Linear Unit) adalah fungsi aktivasi yang umum digunakan:
+\begin{equation}
+\f{ReLU}(x) = \max(0, x)
+\label{eq:ReLU}
+\end{equation}
+
+\subsubsection{Pooling}
+Operasi \f{pooling} mengurangi dimensi spasial dari \f{feature map}. \f{Max pooling} adalah jenis \f{pooling} yang sering digunakan:
+\begin{equation}
+\f{MaxPool}(i, j) = \max_{m,n \in R} I(i+m, j+n)
+\label{eq: pooling}
+\end{equation}
+di mana $R$ adalah region \f{pooling}.
+
+\subsubsection{Fully Connected Layer}
+\begin{equation}
+\mathbf{y} = f(\mathbf{W}\mathbf{x} + \mathbf{b})
+\label{eq:fully_connected_layer}
+\end{equation}
+di mana $\mathbf{W}$ adalah matriks bobot, $\mathbf{x}$ adalah vektor input, $\mathbf{b}$ adalah vektor bias, $f$ adalah fungsi aktivasi, dan $\mathbf{y}$ adalah vektor output.
+
+\paragraph{Persamaan Matematika}
+Operasi konvolusi 1D dapat direpresentasikan sebagai berikut \cite{sayad2023computer}:
+\begin{equation}
+y[i] = (\mathbf{x} * \mathbf{w})[i] = \sum_{k=1}^K x[i + k - 1] \cdot w[k]
+\label{eq:conv1d_single_filter}
+\end{equation}
+di mana $\mathbf{x}$ adalah vektor input sekuens, $\mathbf{w}$ adalah vektor filter konvolusi dengan panjang $K$, $\mathbf{y}$ adalah vektor output \f{feature map}, $i$ adalah indeks posisi pada output, dan $k$ adalah indeks posisi pada filter.
+
+Untuk lapisan konvolusi dengan banyak filter, outputnya adalah:
+\begin{equation}
+y_j[i] = f\left(\sum_{c=1}^C \sum_{k=1}^K x_c[i + k - 1] \cdot w_{j,c}[k] + b_j\right)
+\label{eq:conv1d_multiple_filters}
+\end{equation}
+di mana $C$ adalah jumlah kanal input, $j$ adalah indeks filter output, $f$ adalah fungsi aktivasi non-linear, $b_j$ adalah bias untuk filter ke-$j$, $x_c$ adalah input untuk kanal ke-$c$, dan $w_{j,c}$ adalah filter ke-$j$ untuk kanal input ke-$c$.
+
+
+
+\subsection{Model Rekuren (GRU)}
+Gated Recurrent Unit (GRU) adalah arsitektur recurrent yang efisien untuk memproses data sequential \cite{xia2020lstm}. GRU mengatasi masalah vanishing gradient yang umum pada RNN standar.
+\begin{center}
+\includegraphics[width=0.8\textwidth]{assets/pics/arsitektur_rnn_vis.png}
+\captionof{figure}{Ilustrasi arsitektur RNN}
+\label{fig:rnn-concept}
+\end{center}
+\subsubsection{Arsitektur GRU}
+GRU memiliki dua gerbang utama \cite{geron2019hands}:
+\begin{itemize}
+\item \f{Reset gate}: Menentukan seberapa banyak informasi sebelumnya yang akan dilupakan
+\item \f{Update gate}: Menentukan seberapa banyak informasi sebelumnya yang akan dilewatkan ke langkah berikutnya
+\end{itemize}
+
+\subsubsection{Persamaan Matematika}
+Misalkan kita memiliki input sekuens $\mathbf{x} = (\mathbf{x}_1, ..., \mathbf{x}_T)$. Persamaan untuk GRU pada waktu $t$ adalah sebagai berikut \cite{zhang2023dive}:
+
+\f{Reset gate}:
+\begin{equation}
+\mathbf{r}_t = \sigma(\mathbf{W}_r \mathbf{x}_t + \mathbf{U}r \mathbf{h}_{t-1} + \mathbf{b}_r)
+\label{eq:gru_reset_gate}
+\end{equation}
+
+\f{Update gate}:
+\begin{equation}
+\mathbf{z}_t = \sigma(\mathbf{W}_z \mathbf{x}_t + \mathbf{U}_z \mathbf{h}_{t-1} + \mathbf{b}_z)
+\label{eq:gru_update_gate}
+\end{equation}
+
+\f{Candidate hidden state}:
+\begin{equation}
+\tilde{\mathbf{h}}_t = \tanh(\mathbf{W}_h \mathbf{x}_t + \mathbf{U}_h (\mathbf{r}_t \odot \mathbf{h}_{t-1}) + \mathbf{b}_h)
+\label{eq:gru_candidate_hidden_state}
+\end{equation}
+
+\f{Hidden state}:
+\begin{equation}
+\mathbf{h}_t = (1 - \mathbf{z}_t) \odot \mathbf{h}_{t-1} + \mathbf{z}_t \odot \tilde{\mathbf{h}}_t
+\label{eq:gru_hidden_state}
+\end{equation}
+
+di mana $\sigma$ adalah fungsi aktivasi \f{sigmoid}, $\tanh$ adalah fungsi aktivasi \f{hyperbolic tangent}, $\mathbf{W}_r, \mathbf{W}_z, \mathbf{W}_h$ dan $\mathbf{U}_r, \mathbf{U}_z, \mathbf{U}_h$ adalah matriks bobot, $\mathbf{b}_r, \mathbf{b}_z, \mathbf{b}_h$ adalah vektor bias, $\mathbf{x}_t$ adalah vektor input pada waktu $t$, $\mathbf{h}_t$ adalah vektor \f{hidden state} pada waktu $t$, dan $\odot$ menandakan perkalian elemen-wise (Hadamard product).
+
+
+\subsection{Model Hybrid (LSTM-CNN)}
+Model hybrid LSTM-CNN menggabungkan kelebihan dua arsitektur \cite{xia2020lstm}:
+\begin{itemize}
+\item CNN: Ekstraksi fitur spasial dari data sensor
+\item LSTM: Pemrosesan dependensi temporal
+\end{itemize}
+Pendekatan hybrid ini memungkinkan model menangkap pola spasial dan temporal secara simultan dalam data sensor HAR.
+
+LSTM sangat efektif dalam pemrosesan dan prediksi data sekuensial dengan ketergantungan jangka panjang \cite{xia2020lstm, chollet2021deep}.
+
+\subsubsection{Arsitektur LSTM}
+Unit LSTM terdiri dari beberapa komponen utama:
+\begin{itemize}
+\item \f{Cell state}
+\item \f{Input gate}
+\item \f{Forget gate}
+\item \f{Output gate}
+\end{itemize}
+
+\subsubsection{Persamaan Matematis LSTM}
+Operasi dalam unit LSTM dapat direpresentasikan dengan persamaan berikut \cite{geron2019hands}:
+
+\f{Forget gate}:
+\begin{equation}
+\mathbf{f}_t = \sigma(\mathbf{W}_f \cdot [\mathbf{h}_{t-1}, \mathbf{x}_t] + \mathbf{b}_f)
+\label{eq:lstm_forget_gate}
+\end{equation}
+
+\f{Input gate}:
+\begin{equation}
+\mathbf{i}_t = \sigma(\mathbf{W}_i \cdot [\mathbf{h}_{t-1}, \mathbf{x}_t] + \mathbf{b}_i)
+\label{eq:lstm_input_gate}
+\end{equation}
+
+\f{Cell state} kandidat:
+\begin{equation}
+\tilde{\mathbf{C}}_t = \tanh(\mathbf{W}_C \cdot [\mathbf{h}_{t-1}, \mathbf{x}_t] + \mathbf{b}_C)
+\label{eq:lstm_cell_state_candidate}
+\end{equation}
+
+Pembaruan \f{cell state}:
+\begin{equation}
+\mathbf{C}_t = \mathbf{f}_t \odot \mathbf{C}_{t-1} + \mathbf{i}_t \odot \tilde{\mathbf{C}}_t
+\label{eq:lstm_cell_state_update}
+\end{equation}
+
+\f{Output gate}:
+\begin{equation}
+\mathbf{o}_t = \sigma(\mathbf{W}_o \cdot [\mathbf{h}_{t-1}, \mathbf{x}_t] + \mathbf{b}_o)
+\label{eq:lstm_output_gate}
+\end{equation}
+
+\f{Hidden state}:
+\begin{equation}
+\mathbf{h}_t = \mathbf{o}_t \odot \tanh(\mathbf{C}_t)
+\label{eq:lstm_hidden_state}
+\end{equation}
+
+Dalam persamaan ini, $\sigma$ merepresentasikan fungsi aktivasi \textit{sigmoid}, sementara $\tanh$ adalah fungsi aktivasi \textit{hyperbolic tangent}. Matriks bobot dinotasikan sebagai $\mathbf{W}_f$, $\mathbf{W}_i$, $\mathbf{W}_C$, dan $\mathbf{W}_o$, sedangkan $\mathbf{b}_f$, $\mathbf{b}_i$, $\mathbf{b}_C$, dan $\mathbf{b}o$ mewakili vektor bias yang sesuai. Input pada waktu $t$ direpresentasikan oleh vektor $\mathbf{x}t$. Vektor \textit{hidden state} dan \textit{cell state} dari langkah waktu sebelumnya ditunjukkan masing-masing oleh $\mathbf{h}_{t-1}$ dan $\mathbf{C}_{t-1}$. Terakhir, simbol $\odot$ menandakan operasi perkalian elemen-wise, yang juga dikenal sebagai produk Hadamard.
+
+\subsubsection{Fungsi Aktivasi}
+LSTM menggunakan dua fungsi aktivasi utama \cite{sayad2023computer}:
+
+\f{Sigmoid}:
+\begin{equation}
+\sigma(x) = \frac{1}{1 + e^{-x}}
+\label{eq: Sigmoid}
+\end{equation}
+
+\f{Hyperbolic Tangent}:
+\begin{equation}
+\tanh(x) = \frac{e^x - e^{-x}}{e^x + e^{-x}}
+\label{eq: tanh}
+\end{equation}
+
+\subsubsection{Arsitektur LSTM-CNN}
+Arsitektur LSTM-CNN terdiri dari beberapa komponen utama:
+\begin{itemize}
+\item Lapisan Konvolusi untuk ekstraksi fitur spasial
+\item Lapisan Pooling untuk reduksi dimensi
+\item Lapisan LSTM untuk pemrosesan sekuensial
+\item Lapisan \f{Fully Connected} untuk klasifikasi
+\end{itemize}
+Xia et al. \cite{xia2020lstm} mengusulkan arsitektur LSTM-CNN khusus untuk HAR yang terdiri dari:
+\begin{itemize}
+\item Dua lapisan LSTM (masing-masing dengan 32 unit)
+\item Dua lapisan konvolusi (64 dan 128 filter)
+\item Lapisan \f{max pooling}
+\item Lapisan \f{Global Average Pooling} (GAP)
+\item Lapisan \f{Batch Normalization} (BN)
+\item Lapisan output dengan aktivasi \f{softmax}
+\end{itemize}
+\subsubsection{Alur Data dalam LSTM-CNN}
+Alur data dalam arsitektur LSTM-CNN dapat dijelaskan sebagai berikut:
+\begin{enumerate}
+\item Data input $X \in \mathbb{R}^{T \times F}$, di mana $T$ adalah panjang sekuens dan $F$ adalah jumlah fitur, dimasukkan ke lapisan LSTM.
+\item Output LSTM $H \in \mathbb{R}^{T \times D}$, di mana $D$ adalah dimensi \f{hidden state} LSTM, direshape menjadi $H' \in \mathbb{R}^{1 \times T \times D}$.
+\item $H'$ diproses melalui lapisan konvolusi dan \f{pooling}.
+\item Hasil konvolusi diratakan dan dimasukkan ke lapisan \f{fully connected} untuk klasifikasi.
+\end{enumerate}
+\subsubsection{Persamaan Matematis Kunci}
+Beberapa persamaan kunci dalam arsitektur LSTM-CNN:
+LSTM:
+\begin{equation}
+\mathbf{h}_t = \f{LSTM}(\mathbf{x}_t, \mathbf{h}_{t-1}, \mathbf{c}_{t-1})
+\label{eq:lstm_function}
+\end{equation}
+Konvolusi:
+\begin{equation}
+(\mathbf{I} * \mathbf{K})(i, j) = \sum_{m}\sum_{n} \mathbf{I}(i+m, j+n) \cdot \mathbf{K}(m, n)
+\label{eq:convolution}
+\end{equation}
+\f{Global Average Pooling}:
+\begin{equation}
+\f{GAP}(\mathbf{F}) = \frac{1}{W \times H} \sum_{i=1}^W \sum_{j=1}^H \mathbf{F}_{i,j}
+\label{eq:global_average_pooling}
+\end{equation}
+di mana:
+\begin{itemize}
+\item $\mathbf{h}_t$ adalah vektor \f{hidden state} pada waktu $t$
+\item $\mathbf{x}t$ adalah vektor input pada waktu $t$
+\item $\mathbf{c}_{t-1}$ adalah vektor \f{cell state} sebelumnya
+\item $\mathbf{I}$ adalah matriks input untuk konvolusi
+\item $\mathbf{K}$ adalah matriks kernel konvolusi
+\item $\mathbf{F}$ adalah tensor \f{feature map} input untuk \f{Global Average Pooling}
+\item $W$ dan $H$ adalah lebar dan tinggi \f{feature map}
+\item $i$, $j$, $m$, dan $n$ adalah indeks untuk operasi konvolusi
+\end{itemize}
+
+%--------------------------%
+%--- batas suci revisi ----%
+%--------------------------%
+
+\section{Metode Optimasi Parameter Model Machine Learning}
+Bagian ini membahas tentang metode optimasi parameter model \f{machine learning} khususnya pada bagian inisialisasi beban. Metode yang dibahas antaranya adalah Xavier initialization, He initialization, dan adam optimizer.
+
+\subsection{Xavier Initialization}
+Inisialisasi bobot yang tepat merupakan faktor krusial dalam melatih jaringan saraf dalam (deep neural networks). \f{Xavier initialization} yang diusulkan oleh Glorot dan Bengio \cite{pmlr-v9-glorot10a} merupakan metode inisialisasi yang dirancang untuk mengatasi masalah \f{vanishing} atau \f{exploding gradients} pada jaringan saraf yang dalam.
+
+Metode ini menginisialisasi bobot dari distribusi uniform dengan rentang yang bergantung pada jumlah neuron input ($n_{in}$) dan output ($n_{out}$) pada setiap layer:
+
+\begin{equation}
+\mathbf{W} \sim U\left[-\frac{\sqrt{6}}{\sqrt{n_{in} + n_{out}}}, \frac{\sqrt{6}}{\sqrt{n_{in} + n_{out}}}\right]
+\label{eq:xavier_initialization}
+\end{equation}
+\begin{itemize}
+\item $\mathbf{W}$ adalah matriks bobot
+\item $U[a,b]$ menotasikan distribusi \f{uniform} pada interval $[a,b]$
+\item $n_{in}$ adalah jumlah \f{neuron} pada \f{layer} input
+\item $n_{out}$ adalah jumlah \f{neuron} pada \f{layer} output
+\end{itemize}
+
+Pendekatan ini bertujuan untuk menjaga variansi aktivasi dan gradien tetap konstan di seluruh lapisan jaringan, yang memungkinkan sinyal berpropagasi dengan baik baik ke depan maupun ke belakang.
+Xavier initialization terbukti efektif terutama untuk fungsi aktivasi yang simetris dan mendekati linear di sekitar nol, seperti \f{hyperbolic tangent} (tanh) atau sigmoid. Namun, untuk fungsi aktivasi ReLU (\f{Rectified Linear Unit}) yang menjadi populer beberapa tahun terakhir, diperlukan modifikasi lebih lanjut terhadap metode ini \cite{7410480}.
+Meskipun demikian, Xavier initialization menjadi landasan penting dalam pengembangan teknik-teknik inisialisasi bobot yang lebih canggih dan tetap relevan dalam pelatihan jaringan saraf modern.
+
+\subsection{He Initialization}
+Seiring dengan meningkatnya popularitas fungsi aktivasi ReLU (\f{Rectified Linear Unit}), He et al. \cite{7410480} mengusulkan metode inisialisasi yang dioptimalkan untuk jaringan dengan aktivasi ReLU, yang dikenal sebagai \f{He initialization}.
+He initialization didasarkan pada prinsip yang sama dengan Xavier initialization, yaitu menjaga variansi sinyal tetap konstan melalui jaringan. Namun, metode ini mempertimbangkan karakteristik khusus dari ReLU yang memiliki gradien nol untuk input negatif. 
+
+\f{He initialization} menggunakan distribusi normal dengan \f{mean} nol dan variansi yang bergantung pada jumlah \f{neuron} input ($n_{in}$):
+\begin{equation}
+\mathbf{W} \sim \mathcal{N}\left(0, \sqrt{\frac{2}{n_{in}}}\right)
+\label{eq:He_Initialization}
+\end{equation}
+\begin{itemize}
+\item $\mathbf{W}$ adalah matriks bobot
+\item $\mathcal{N}(\mu, \sigma)$ menotasikan distribusi normal dengan \f{mean} $\mu$ dan standar deviasi $\sigma$
+\item $n_{in}$ adalah jumlah \f{neuron} pada \f{layer} input
+\end{itemize}
+Faktor $\sqrt{2}$ dalam pembagi mempertimbangkan fakta bahwa sekitar setengah dari \f{neuron} akan memiliki aktivasi nol karena sifat ReLU.
+
+He initialization menunjukkan performa yang lebih baik dibandingkan Xavier initialization untuk jaringan dengan aktivasi ReLU, terutama untuk jaringan yang sangat dalam. Metode ini memungkinkan pelatihan jaringan konvolusional yang jauh lebih dalam, yang berkontribusi pada kemajuan signifikan dalam bidang \f{computer vision}.
+Eksperimen yang dilakukan oleh He et al. mendemonstrasikan bahwa inisialisasi yang tepat dapat memungkinkan konvergensi jaringan dengan lebih dari 30 lapisan tanpa memerlukan teknik normalisasi tambahan. Hal ini membuka jalan bagi pengembangan arsitektur yang lebih dalam dan kompleks, yang pada akhirnya mengarah pada peningkatan performa dalam berbagai tugas pembelajaran mesin.
+
+\subsection{Adam Optimizer}
+\f{Adam} (\f{Adaptive Moment Estimation}) adalah algoritma optimisasi yang diusulkan oleh Kingma dan Ba \cite{kingma2017adammethodstochasticoptimization} untuk pembelajaran mesin stokastik. Adam menggabungkan kelebihan dari dua metode optimisasi populer sebelumnya: AdaGrad, yang bekerja baik dengan gradien yang jarang, dan RMSProp, yang efektif untuk masalah non-stasioner.
+Algoritma Adam menggunakan estimasi momen pertama dan kedua dari gradien untuk mengadaptasi tingkat pembelajaran (\f{learning rate}) untuk setiap parameter. 
+
+Persamaan update parameter dalam \f{Adam optimizer} adalah sebagai berikut:
+
+\begin{equation}
+\boldsymbol{\theta}_{t+1} = \boldsymbol{\theta}_t - \frac{\alpha}{\sqrt{\hat{\mathbf{v}}_t} + \epsilon} \hat{\mathbf{m}}_t
+\label{eq:adam_optimizer}
+\end{equation}
+
+Di mana:
+\begin{itemize}
+\item $\boldsymbol{\theta}_t$ adalah vektor parameter pada waktu $t$
+\item $\alpha$ adalah tingkat pembelajaran global
+\item $\hat{\mathbf{m}}_t$ adalah estimasi momen pertama yang dikoreksi bias
+\item $\hat{\mathbf{v}}_t$ adalah estimasi momen kedua yang dikoreksi bias
+\item $\epsilon$ adalah konstanta kecil untuk mencegah pembagian dengan nol
+\end{itemize}
+
+Keunggulan utama Adam adalah kemampuannya untuk mengadaptasi tingkat pembelajaran secara individual untuk setiap parameter, yang membuatnya efektif untuk masalah dengan gradien yang jarang atau berderau. Selain itu, Adam juga melakukan koreksi bias terhadap estimasi momen, yang membantu konvergensi di awal pelatihan.
+Adam telah terbukti efektif dalam berbagai aplikasi pembelajaran mesin, termasuk pembelajaran mendalam (\f{deep learning}). Algoritma ini sering menjadi pilihan default untuk banyak praktisi karena performa yang baik pada berbagai masalah dan kebutuhan \f{hyperparameter tuning} yang minimal.
+
+\subsection{Regularisasi L1 dan L2}
+Dalam konteks \f{Human Activity Recognition} (HAR) menggunakan data sensor, regularisasi memainkan peran penting untuk menghindari \f{overfitting} dan meningkatkan generalisasi model. Dua jenis regularisasi yang umum digunakan adalah regularisasi L1 dan L2 \cite{goodfellow2016deep}.
+\subsubsection{Regularisasi L1 (Lasso)}
+Regularisasi L1, juga dikenal sebagai Lasso (\f{Least Absolute Shrinkage and Selection Operator}), menambahkan term penalty berdasarkan nilai absolut dari bobot model. Fungsi objektif dengan regularisasi L1 dapat dinyatakan sebagai:
+\begin{equation}
+J(\mathbf{w}) = L(\mathbf{w}) + \lambda \sum_{i=1}^{n} |w_i|
+\end{equation}
+di mana $J(\mathbf{w})$ adalah fungsi objektif, $L(\mathbf{w})$ adalah fungsi loss, $\mathbf{w}$ adalah vektor bobot, $\lambda$ adalah parameter regularisasi, dan $n$ adalah jumlah bobot.
+Regularisasi L1 cenderung menghasilkan model yang \f{sparse}, di mana beberapa bobot menjadi nol. Hal ini dapat berguna dalam konteks HAR untuk:
+\begin{itemize}
+\item Seleksi fitur otomatis, memilih sensor atau sumbu yang paling relevan.
+\item Mengurangi kompleksitas model, yang penting untuk \f{inference} pada perangkat dengan sumber daya terbatas seperti ESP32.
+\end{itemize}
+\subsubsection{Regularisasi L2 (Ridge)}
+Regularisasi L2, juga dikenal sebagai Ridge, menambahkan term penalty berdasarkan kuadrat dari bobot model. Fungsi objektif dengan regularisasi L2 dapat dinyatakan sebagai:
+\begin{equation}
+J(\mathbf{w}) = L(\mathbf{w}) + \lambda \sum_{i=1}^{n} w_i^2
+\end{equation}
+Regularisasi L2 cenderung menghasilkan bobot yang kecil tetapi tidak nol. Dalam konteks HAR, regularisasi L2 dapat memberikan manfaat:
+\begin{itemize}
+\item Stabilitas numerik yang lebih baik, terutama ketika bekerja dengan data sensor yang mungkin memiliki skala yang berbeda-beda.
+\item Mengurangi sensitivitas model terhadap noise pada data sensor.
+\end{itemize}
+
+\section{Teknik Optimasi Model}
+Bagian ini membahas teknik optimasi model yang digunakan yaitu pruning dan kuantisasi.
+
+\subsection{Pruning}
+Pruning adalah teknik optimasi yang mengurangi ukuran model dengan menghapus parameter yang kurang signifikan. Dalam konteks HAR pada perangkat edge, pruning memungkinkan model beroperasi dengan sumber daya terbatas.
+Metode sensitivity-based pruning mengevaluasi kepentingan parameter berdasarkan sensitivitasnya terhadap fungsi loss \cite{sharma2021minimal}:
+\begin{equation}
+S_i = \left|\frac{\partial L}{\partial w_i}\right| \cdot |w_i|
+\end{equation}
+dimana:
+\begin{itemize}
+\item $S_i$ adalah skor kepentingan parameter ke-i
+\item $L$ adalah fungsi loss
+\item $w_i$ adalah bobot parameter
+\end{itemize}
+Proses pruning melibatkan:
+\begin{itemize}
+\item Menghitung sensitivitas setiap parameter
+\item Mengurutkan parameter berdasarkan sensitivitas
+\item Memangkas parameter dengan sensitivitas rendah
+\item Fine-tuning model yang telah dipangkas
+\end{itemize}
+
+\subsection{Quantization}
+Quantization adalah teknik optimasi yang mengurangi presisi parameter model dari floating-point 32-bit menjadi presisi lebih rendah. Penelitian ini menggunakan dynamic range quantization untuk mengoptimalkan model HAR \cite{wang2024aqa}.
+Proses quantization menggunakan persamaan:
+\begin{equation}
+Q(\mathbf{x}) = \text{round}\left(\frac{\mathbf{x}}{S}\right) \cdot S
+\end{equation}
+dimana faktor skala $S$ dihitung sebagai:
+\begin{equation}
+S = \frac{\max(\mathbf{x}) - \min(\mathbf{x})}{2^n - 1}
+\end{equation}
+dengan:
+\begin{itemize}
+\item $Q(\mathbf{x})$ adalah nilai terkuantisasi
+\item $\mathbf{x}$ adalah nilai parameter asli
+\item $S$ adalah faktor skala
+\item $n$ adalah jumlah bit (8 untuk int8)
+\end{itemize}
+Dynamic range quantization memiliki kelebihan:
+\begin{itemize}
+\item Adaptif terhadap rentang nilai parameter
+\item Meminimalkan loss akurasi
+\item Efisien untuk implementasi edge
+\end{itemize}
+\subsection{Trade-off Optimasi}
+Penerapan pruning dan quantization melibatkan trade-off antara:
+\begin{itemize}
+\item Ukuran Model vs Akurasi
+\begin{itemize}
+\item Pruning mengurangi parameter model
+\item Quantization menurunkan presisi parameter
+\item Keduanya dapat mempengaruhi akurasi
+\end{itemize}
+\item Kecepatan Inferensi vs Kompleksitas
+\begin{itemize}
+\item Model lebih kecil = inferensi lebih cepat
+\item Operasi integer lebih efisien
+\item Perlu pertimbangan hardware target
+\end{itemize}
+\item Edge vs Cloud Computing
+\begin{itemize}
+\item Batasan sumber daya edge
+\item Kebutuhan pemrosesan real-time
+\item Privasi dan latensi data
+\end{itemize}
+\end{itemize}
+
+%------ batas suci revisi ----%
+\section{Metrik Evaluasi untuk HAR pada Perangkat Edge}
+Bagian ini membahas tentang metrik (pengukuran) evaluasi untuk HAR pada perangkat \f{edge} yang dibagi menjadi dua yaitu metrik akurasi dan performa, besertra \f{trade-off} antara akurasi dan performa.
+
+\subsection{Metrik Akurasi: Accuracy, Precision, Recall, F1-score}
+Dalam konteks Human Activity Recognition (HAR) pada perangkat \f{edge} seperti ESP32-S3, metrik akurasi sangat penting untuk mengevaluasi performa model. Berikut adalah penjelasan detail tentang metrik-metrik utama:
+\subsubsection{Accuracy}
+\f{Accuracy} mengukur proporsi prediksi yang benar dari total prediksi.
+\begin{equation}
+\text{Accuracy} = \frac{\text{TP} + \text{TN}}{\text{TP} + \text{TN} + \text{FP} + \text{FN}}
+\end{equation}
+di mana TP = True Positive, TN = True Negative, FP = False Positive, FN = False Negative.
+Meskipun mudah diinterpretasi, \f{accuracy} bisa menyesatkan pada dataset yang tidak seimbang.
+\subsubsection{Precision}
+\f{Precision} mengukur proporsi prediksi positif yang benar.
+\begin{equation}
+\text{Precision} = \frac{\text{TP}}{\text{TP} + \text{FP}}
+\end{equation}
+\f{Precision} penting ketika biaya \f{false positive} tinggi, misalnya dalam deteksi aktivitas yang memerlukan respons cepat.
+\subsubsection{Recall}
+\f{Recall} (atau \f{sensitivity}) mengukur proporsi kasus positif yang berhasil diidentifikasi.
+\begin{equation}
+\text{Recall} = \frac{\text{TP}}{\text{TP} + \text{FN}}
+\end{equation}
+\f{Recall} krusial ketika mendeteksi semua kasus positif sangat penting, seperti dalam aktivitas yang berkaitan dengan keselamatan.
+\subsubsection{F1-score}
+F1-score adalah rata-rata harmonik dari \f{precision} dan \f{recall}, memberikan keseimbangan antara keduanya.
+\begin{equation}
+\text{F1-score} = 2 \cdot \frac{\text{Precision} \cdot \text{Recall}}{\text{Precision} + \text{Recall}}
+\end{equation}
+F1-score sangat berguna untuk HAR pada perangkat \f{edge} karena memberikan ukuran tunggal yang menyeimbangkan \f{precision} dan \f{recall}.
+\subsection{Metrik Kinerja: Latency, Throughput, Penggunaan Memori}
+Pada implementasi HAR di perangkat \f{edge} seperti ESP32-S3, metrik kinerja sama pentingnya dengan metrik akurasi. Metrik-metrik ini mengukur efisiensi dan kelayakan model dalam lingkungan sumber daya terbatas.
+\subsubsection{Latency}
+\f{Latency} mengukur waktu yang dibutuhkan untuk memproses satu input dari awal hingga output prediksi.
+\begin{equation}
+\text{Latency} = t_{\text{end}} - t_{\text{start}}
+\end{equation}
+di mana $t_{\text{start}}$ adalah waktu mulai pemrosesan input dan $t_{\text{end}}$ adalah waktu selesai prediksi.
+Pertimbangan untuk HAR pada ESP32-S3:
+\begin{itemize}
+\item \f{Latency} rendah krusial untuk aplikasi real-time seperti deteksi jatuh.
+\item Target \f{latency} umumnya $<$ 100ms untuk respons yang terasa instan.
+\item Perlu mempertimbangkan variasi \f{latency} (\f{jitter}) untuk konsistensi performa.
+\end{itemize}
+\subsubsection{Throughput}
+\f{Throughput} mengukur jumlah prediksi yang dapat dihasilkan dalam satuan waktu tertentu.
+\begin{equation}
+\text{Throughput} = \frac{\text{Jumlah prediksi}}{\text{Waktu total}}
+\end{equation}
+Untuk HAR pada ESP32-S3:
+\begin{itemize}
+\item Penting untuk aplikasi yang memerlukan pemrosesan data sensor kontinyu.
+\item Harus disesuaikan dengan \f{sampling rate} sensor (misal 20-100 Hz untuk accelerometer).
+\item \f{Throughput} tinggi memungkinkan analisis lebih banyak \f{window} data, meningkatkan akurasi deteksi.
+\end{itemize}
+
+
+\subsubsection{Penggunaan Memori}
+Dalam konteks \f{Human Activity Recognition} (HAR) pada perangkat \f{edge} seperti ESP32 dan ESP32-S3, penggunaan memori terutama berfokus pada \f{Model Size}, yaitu ukuran model dalam penyimpanan. Hal ini sangat penting mengingat keterbatasan sumber daya pada perangkat \f{embedded}.
+
+\textbf{Pertimbangan Model Size untuk ESP32 dan ESP32-S3:}
+\begin{enumerate}
+    \item \textbf{Kapasitas Memori}: 
+        \begin{itemize}
+            \item ESP32 memiliki 520 KB SRAM.
+            \item ESP32-S3 memiliki 512 KB SRAM.
+        \end{itemize}
+    \item \textbf{Efisiensi Model}:
+        \begin{itemize}
+            \item Ukuran model HAR idealnya $<50\%$ dari total SRAM, atau $<$ 200 KB, untuk menyisakan ruang bagi operasi sistem dan \f{buffer} data sensor.
+            \item Optimasi model seperti kuantisasi dapat mengurangi ukuran model tanpa mengorbankan akurasi secara signifikan.
+        \end{itemize}
+\end{enumerate}
+
+Dalam implementasi HAR pada ESP32 dan ESP32-S3, penting untuk mempertimbangkan \f{trade-off} antara kompleksitas model dan ukuran model. Model yang lebih kecil tidak hanya mengoptimalkan penggunaan memori tetapi juga dapat meningkatkan efisiensi energi, yang sangat penting untuk aplikasi \f{wearable} dan \f{Internet of Things} (IoT) yang bergantung pada baterai.
+
+
+
+\subsubsection{Pengukuran dan Optimasi}
+Untuk mengukur metrik-metrik ini pada ESP32-S3:
+\begin{itemize}
+\item Gunakan timer internal ESP32-S3 untuk mengukur \f{latency} dan \f{throughput}.
+\item Manfaatkan fitur profiling ESP-IDF untuk analisis penggunaan memori.
+\item Implementasikan logging performa untuk monitoring jangka panjang.
+\item Optimasi dapat melibatkan teknik seperti kuantisasi, \f{pruning}, dan arsitektur model efisien.
+\end{itemize}
+Evaluasi kinerja yang komprehensif membantu memastikan model HAR tidak hanya akurat, tetapi juga efisien dan layak diimplementasikan pada perangkat \f{edge} seperti ESP32-S3.
+
+\subsection{Trade-off antara Akurasi dan Efisiensi pada Perangkat Edge}
+Dalam implementasi HAR pada perangkat \f{edge} seperti ESP32-S3, sering kali terjadi \f{trade-off} antara akurasi model dan efisiensi sumber daya. Memahami dan mengelola \f{trade-off} ini sangat penting untuk mengoptimalkan kinerja sistem secara keseluruhan.
+\subsubsection{Karakteristik Trade-off}
+\begin{itemize}
+\item \textbf{Kompleksitas Model vs Akurasi}: Model yang lebih kompleks cenderung lebih akurat tetapi membutuhkan lebih banyak sumber daya.
+\item \textbf{Ukuran Model vs Kecepatan Inferensi}: Model yang lebih kecil umumnya lebih cepat tetapi mungkin kurang akurat.
+
+\end{itemize}
+\subsubsection{Quantifikasi Trade-off}
+Untuk mengukur \f{trade-off}, kita dapat menggunakan metrik gabungan:
+\begin{equation}
+\text{Efficiency Score} = \frac{\text{Accuracy}}{\text{Latency} \times \text{Model Size}}
+\end{equation}
+atau
+\begin{equation}
+\text{Performance Index} = w_1 \cdot \text{Accuracy} + w_2 \cdot \frac{1}{\text{Latency}} + w_3 \cdot \frac{1}{\text{Memory Usage}}
+\end{equation}
+di mana $w_1$, $w_2$, dan $w_3$ adalah bobot yang mencerminkan prioritas aplikasi.
+\subsubsection{Strategi Optimasi}
+\paragraph{1. Model Compression}
+\begin{itemize}
+\item \textbf{Pruning}: Menghapus bobot yang kurang penting untuk mengurangi ukuran model.
+\item \textbf{Quantization}: Mengurangi presisi parameter untuk efisiensi komputasi dan memori.
+
+\end{itemize}
+
+\paragraph{3. Adaptive Computation}
+\begin{itemize}
+\item Implementasi \f{early exit} di mana inferensi dapat berhenti lebih awal jika konfiden tinggi.
+\item Penggunaan model bertingkat dengan kompleksitas berbeda untuk skenario berbeda.
+\end{itemize}
+\subsubsection{Contoh Trade-off dalam HAR pada ESP32-S3}
+Misalkan kita memiliki tiga model HAR:
+
+\begin{table}[h!]
+\centering
+\begin{tabular}{lcccc}
+\hline
+Model & Accuracy & Latency (ms) & Model Size (KB) \\
+\hline
+A (Complex) & 98\% & 50 & 200  \\
+B (Balanced) & 95\% & 30 & 100 \\
+C (Lightweight) & 90\% & 10 & 50 \\
+\hline
+\end{tabular}
+\caption{Perbandingan Model HAR (Hipotesis)}
+\end{table}
+
+\paragraph{Analisis:}
+\begin{itemize}
+\item Model A menawarkan akurasi tertinggi tetapi mungkin tidak cocok untuk aplikasi real-time atau \f{long-term monitoring} karena \f{latency} dan penggunaan memori yang tinggi.
+\item Model C sangat efisien tetapi mungkin melewatkan beberapa aktivitas penting karena akurasi yang lebih rendah.
+\item Model B mungkin menjadi pilihan optimal untuk banyak aplikasi HAR pada ESP32-S3, menyeimbangkan akurasi dan efisiensi.
+\end{itemize}
+
+\section{Analytic Hierarchy Process (AHP)}
+
+Analytic Hierarchy Process (AHP) adalah metode pengambilan keputusan multi-kriteria yang dikembangkan oleh Thomas L. Saaty \cite{Saaty2008}. Metode ini memungkinkan pengambil keputusan untuk menguraikan masalah kompleks menjadi hierarki yang lebih sederhana, membandingkan alternatif secara berpasangan, dan mengintegrasikan penilaian kualitatif dan kuantitatif dalam satu kerangka kerja.
+
+\subsection{Prinsip Dasar AHP}
+
+Menurut Saaty \cite{Saaty2008}, AHP didasarkan pada tiga prinsip utama:
+\begin{enumerate}
+    \item \textbf{Dekomposisi}: Masalah keputusan diuraikan menjadi hierarki elemen-elemen yang saling terkait.
+    \item \textbf{Penilaian komparatif}: Elemen-elemen dibandingkan secara berpasangan menggunakan skala rasio.
+    \item \textbf{Sintesis prioritas}: Prioritas dihitung untuk seluruh hierarki untuk menghasilkan bobot keseluruhan alternatif.
+\end{enumerate}
+
+\subsection{Langkah-langkah AHP}
+
+Proses AHP terdiri dari beberapa langkah utama \cite{Saaty2008}:
+
+\begin{enumerate}
+    \item \textbf{Mendefinisikan masalah dan menentukan tujuan}: Dalam konteks penelitian ini, tujuannya adalah memilih model HAR optimal untuk implementasi pada ESP32 dan ESP32-S3.
+    
+    \item \textbf{Menyusun hierarki keputusan}: Hierarki dimulai dengan tujuan di tingkat atas, kriteria di tingkat menengah, dan alternatif di tingkat bawah. Untuk kasus ini, kriteria dapat mencakup akurasi, ukuran model, dan \f{throughput}, sementara alternatifnya adalah model-model HAR yang dipertimbangkan.
+    
+    \item \textbf{Membuat matriks perbandingan berpasangan}: Untuk setiap level dalam hierarki, elemen-elemen dibandingkan secara berpasangan menggunakan skala Saaty 1-9.
+    
+    \item \textbf{Menghitung bobot relatif}: Dari matriks perbandingan, bobot relatif setiap elemen dihitung menggunakan metode \f{eigenvector}.
+    
+    \item \textbf{Memeriksa konsistensi}: Rasio konsistensi (CR) dihitung untuk memastikan penilaian konsisten. Saaty merekomendasikan CR $\leq 0,1$ untuk penilaian yang dapat diterima.
+    
+    \item \textbf{Menghitung skor keseluruhan}: Bobot relatif digabungkan untuk mendapatkan skor keseluruhan untuk setiap alternatif.
+\end{enumerate}
+
+\subsection{Aplikasi AHP dalam Pemilihan Model HAR}
+
+Dalam konteks pemilihan model HAR untuk ESP32 dan ESP32-S3, AHP dapat diterapkan sebagai berikut:
+
+\begin{itemize}
+    \item \textbf{Kriteria}: Akurasi ($A$), Ukuran Model ($S$), dan \f{Throughput} ($T$).
+    \item \textbf{Alternatif}: Model-model HAR seperti 1DCNN, MLP, SVM, GRU, dan LSTM-CNN.
+    \item \textbf{Matriks perbandingan}: Membandingkan kepentingan relatif antara $A$, $S$, dan $T$.
+    \item \textbf{Bobot kriteria}: Menghitung $w_A$, $w_S$, dan $w_T$ dari matriks perbandingan.
+    \item \textbf{Skor model}: Untuk setiap model $i$, hitung skor AHP:
+    \begin{equation}
+        \text{Score}_i = w_A \cdot A_i + w_S \cdot S_i + w_T \cdot T_i
+    \end{equation}
+    di mana $A_i$, $S_i$, dan $T_i$ adalah nilai ternormalisasi untuk akurasi, ukuran, dan \f{throughput} model $i$.
+\end{itemize}
+
+Penggunaan AHP dalam pemilihan model HAR memungkinkan evaluasi yang sistematis dan objektif, mempertimbangkan \f{trade-off} antara berbagai kriteria kinerja. Metode ini juga memungkinkan analisis sensitivitas untuk menilai robustness keputusan terhadap perubahan bobot kriteria, yang sangat relevan dalam konteks optimisasi untuk perangkat \f{edge} seperti ESP32 dan ESP32-S3 dengan kemampuan SIMD \cite{Saaty2008}.
+
+
+%--- batas suci revisi -----%
+
+\section{Penelitian Terkait}
+Section ini membahas penelitian-penelitian terdahulu terkait HAR dan optimasi model untuk perangkat edge, serta bagaimana penelitian ini membangun di atas hasil-hasil tersebut.
+\subsection{State of the Art Model HAR}
+Perkembangan HAR menunjukkan tren menuju model yang lebih efisien dan akurat. Beberapa penelitian kunci meliputi:
+\begin{itemize}
+\item Liu et al. \cite{8713892} mengembangkan dataset RGB+D skala besar untuk HAR dengan 114 ribu sampel video dan framework APSR untuk one-shot learning.
+\item Zhou et al. \cite{9055403} mengusulkan framework deep learning semi-supervised untuk HAR dalam lingkungan IoHT, menggabungkan DQN untuk pelabelan otomatis.
+
+\item Li et al. \cite{8861371} mengembangkan sistem HAR kontinu menggunakan bi-LSTM dengan skema fusi hybrid, mencapai akurasi 96\%.
+
+\item Xia et al. \cite{xia2020lstm} memperkenalkan arsitektur LSTM-CNN yang mencapai akurasi 95.78\% pada UCI-HAR dengan parameter minimal.
+\end{itemize}
+Detail lengkap perbandingan penelitian dapat dilihat pada Tabel~\ref{tab:sota}.
+\subsection{State of the Art Optimasi Model}
+Penelitian optimasi model untuk edge computing menunjukkan perkembangan signifikan:
+\begin{itemize}
+\item Fei et al. \cite{fei2022general} mengusulkan metode penugasan bitwidth umum untuk kuantisasi CNN yang mempertimbangkan error rate.
+\item Duan et al. \cite{duan2023differential} mengembangkan skema kuantisasi bobot diferensial yang meningkatkan rasio kompresi hingga 2 kali lipat.
+
+\item Sharma et al. \cite{sharma2021minimal} menunjukkan bahwa kuantisasi post-training dapat mengurangi ukuran model hingga 190 kali.
+
+\item Wang dan Liu \cite{wang2024aqa} memperkenalkan kuantisasi adaptif yang stabil pada berbagai tingkat overflow.
+\end{itemize}
+Detail analisis dapat dilihat pada Tabel~\ref{tab:sota}.
+
+\subsection{Kerangka Pemikiran}
+Berdasarkan penelitian terdahulu, penelitian ini mengintegrasikan:
+\begin{itemize}
+\item Arsitektur model HAR yang ringan mengacu pada \cite{xia2020lstm}
+\item Teknik kompresi model dari \cite{sharma2021minimal} dan \cite{wang2024aqa}
+
+Berikut adalah ilustrasi kerangka pemikiran pada penelitian ini :
+
+\begin{center}
+\includegraphics[width=0.8\textwidth]{assets/pics/kerangka_pemikiran_skripsi.png}
+\captionof{figure}{Ilustrasi Kerangka Pemikiran}
+\label{fig:kerangka_pemikiran}
+\end{center}
+
+\item Evaluasi performa pada ESP32 dan ESP32-S3 untuk membandingkan pengaruh arsitektur hardware
+\end{itemize}
+
+
+%------------------------------
+\section{Tabel Literatur}
+\label{sec:landscape}
+% Hal baru di template 2017
+%-----------------------------------------------------------------------------%
+Daftar jurnal dan conference yang menjadi sumber studi literatur dapat dilihat pada \tab~\ref{tab:sota}.
+
+\begin{landscape}
+\begin{footnotesize}
+\begin{longtable}{ | >{\centering\arraybackslash}m{0.5cm} | >{\centering\arraybackslash}m{2cm} | >{\centering\arraybackslash}m{4.5cm} | >{\centering\arraybackslash}m{5.5cm} | >{\centering\arraybackslash}m{3cm} | >{\centering\arraybackslash}m{6cm} | }
+	\caption{State of the Art Model HAR}
+	\label{tab:sota} \\
+	\hline
+	\multirow{1}{*}{No} & \multirow{1}{*}{Penulis} & \multirow{1}{*}{Permasalahan} & \multirow{1}{*}{Objektif} & \multirow{1}{*}{Metode} & \multirow{1}{*}{Hasil}\\
+    \hline	
+    \endfirsthead
+	\caption{State of the Art (continued)} \\
+	\hline
+	\multirow{1}{*}{No} & \multirow{1}{*}{Penulis} & \multirow{1}{*}{Permasalahan} & \multirow{1}{*}{Objektif} & \multirow{1}{*}{Metode} & \multirow{1}{*}{Hasil}\\
+    \hline
+	\endhead
+	1 & Liu et al. (2020) \cite{8713892}
+    &   Keterbatasan dataset RGB+D untuk HAR: kurang sampel, kelas, variasi sudut kamera dan kondisi lingkungan.
+    &Memperkenalkan dataset RGB+D skala besar untuk HAR dan mengevaluasi metode analisis HAR 3D.
+    & \f{Supervised Learning, Various Models, APSR Framework} 
+    & Dataset NTU RGB+D 120: 114k sampel, 120 kelas. APSR efektif untuk pengenalan aktivitas baru. \\ \hline
+    2 & Zhou et al. (2020) \cite{9055403}& Tantangan HAR di IoHT: penggunaan data sensor berlabel lemah untuk melatih model klasifikasi. & Merancang framework deep learning semi-supervised untuk HAR yang akurat di lingkungan IoHT. & \f{Supervised Learning, DQN \& LSTM}. & Framework efektif untuk HAR. Skema pelabelan otomatis DQN meningkatkan efisiensi pembelajaran. \\ \hline
+    3 & Chen et al. (2020) \cite{8767027} &  Ketidakseimbangan kelas dan data berlabel terbatas dalam HAR multimodal. & Mengatasi tantangan data multimodal, berlabel terbatas, dan ketidakseimbangan kelas dalam HAR. & \f{Semisupervised Learning, RNN-CNN } & Kinerja kompetitif dengan 10\% data berlabel. Kokoh terhadap dataset tidak seimbang dan kecil. \\ \hline
+    4 & Li et al. (2020) \cite{8861371} & HAR kontinu dan deteksi jatuh dengan data multimodal dari radar FMCW dan sensor inersia. & Mengembangkan framework klasifikasi aktivitas harian dan deteksi jatuh menggunakan bi-LSTM
+. &\f{Supervised Learning, bi-LSTM} & Akurasi 96\% untuk aktivitas kontinu dan jatuh. Pendekatan fusi hybrid menstabilkan kinerja. \\ \hline
+    5 & Xia et al. (2020) \cite{xia2020lstm} & Kebutuhan arsitektur deep learning efisien untuk HAR dengan ekstraksi fitur otomatis. & Mengusulkan arsitektur baru untuk HAR dengan ekstraksi fitur otomatis dan parameter sedikit. & \textit{Supervised Learning, LSTM-CNN}. & Akurasi tinggi, parameter sedikit. Kinerja unggul pada UCI-HAR (95.78\%), WISDM (95.85\%), OPPORTUNITY. \\ \hline
+    
+\end{longtable}
+\end{footnotesize}
+\end{landscape}
+
+
+\begin{landscape}
+\begin{footnotesize}
+\begin{longtable}{ | >{\centering\arraybackslash}m{0.5cm} | >{\centering\arraybackslash}m{2cm} | >{\centering\arraybackslash}m{4.5cm} | >{\centering\arraybackslash}m{5.5cm} | >{\centering\arraybackslash}m{3cm} | >{\centering\arraybackslash}m{6cm} | }
+\caption{State of the Art Model Quantization Method}
+\label{tab:sota} \\
+	\hline
+	\multirow{1}{*}{No} & \multirow{1}{*}{Penulis} & \multirow{1}{*}{Permasalahan} & \multirow{1}{*}{Objektif} & \multirow{1}{*}{Metode} & \multirow{1}{*}{Hasil}\\
+    \hline	
+    \endfirsthead
+	\caption{State of the Art (continued)} \\
+	\hline
+	\multirow{1}{*}{No} & \multirow{1}{*}{Penulis} & \multirow{1}{*}{Permasalahan} & \multirow{1}{*}{Objektif} & \multirow{1}{*}{Metode} & \multirow{1}{*}{Hasil}\\
+    \hline
+	\endhead
+1 & Fei et al. (2022) \cite{fei2022general}
+& Kebutuhan assignment bitwidth yang efisien untuk kuantisasi CNN
+& Mengembangkan metode assignment bitwidth umum untuk kuantisasi CNN yang efisien
+& \f{Dynamic programming, Geometric approach}
+& Estimasi akurat error rate, assignment bitwidth optimal, SQNR lebih baik untuk aktivasi \\ \hline
+2 & Duan et al. (2023) \cite{duan2023differential}
+& Redundansi antar model dalam kompresi multi-model
+& Memanfaatkan korelasi antar model untuk kompresi yang lebih efisien
+& \f{Differential weight quantization}
+& 2x peningkatan rasio kompresi, 30\% pengurangan kompleksitas komputasi  \\ \hline
+3 & Sharma et al. (2021) \cite{sharma2021minimal}
+& Efek kuantisasi bobot pada kinerja SVM dan MCM
+& Menganalisis dampak kuantisasi pada akurasi, ukuran model, dan norma L2
+& \f{Post-training quantization}
+& MCM: akurasi sama, ukuran model 190x lebih kecil, norma L2 16000x lebih kecil vs LIBSVM \\ \hline
+4 & Wang and Liu (2024) \cite{wang2024aqa}
+& Keterbatasan metode kuantisasi post-training statis untuk aktivasi CNN
+& Mengembangkan metode kuantisasi adaptif untuk aktivasi CNN
+& \f{Adaptive quantization, On-the-fly parameter update}
+& Akurasi stabil pada berbagai tingkat overflow, overhead komputasi rendah \\ \hline
+5 & Matos Jr et al. (2024) \cite{matos2024counterexample}
+& Kebutuhan metode kuantisasi yang efisien dan akurat untuk CNN
+& Mengembangkan framework kuantisasi berbasis counterexample
+& \f{Counterexample-guided optimization}
+& Akurasi 163\% lebih baik, ukuran model lebih kecil vs teknik state-of-the-art \\ \hline
+\end{longtable}
+\end{footnotesize}
+\end{landscape}
+
+
+\begin{landscape}
+\begin{footnotesize}
+\begin{longtable}{|p{0.5cm}|p{2cm}|p{4.5cm}|p{5.5cm}|p{3cm}|p{6cm}|}
+\caption{State of the Art Model Pruning Method}
+\label{tab:sota} \\
+\hline
+\textbf{No} & \textbf{Penulis} & \textbf{Permasalahan} & \textbf{Objektif} & \textbf{Metode} & \textbf{Hasil} \\
+\hline
+\endfirsthead
+
+\multicolumn{6}{c}{%
+  {\tablename\ \thetable{} -- lanjutan dari halaman sebelumnya}} \\
+\hline
+\textbf{No} & \textbf{Penulis} & \textbf{Permasalahan} & \textbf{Objektif} & \textbf{Metode} & \textbf{Hasil} \\
+\hline
+\endhead
+
+\hline \multicolumn{6}{r}{{Bersambung di halaman berikutnya}} \\
+\endfoot
+
+\hline
+\endlastfoot
+
+1 & Gamanayake et al. (2020) \cite{8979425}
+& Kebutuhan metode pemangkasan filter yang efisien untuk aplikasi AI di perangkat edge
+& Mengembangkan metode pemangkasan filter yang efisien untuk aplikasi visi AI di edge
+& Cluster pruning
+& Peningkatan kinerja dan efisiensi memori untuk aplikasi visi AI di perangkat edge \\
+\hline
+
+2 & Hu et al. (2023) \cite{10103462}
+& Keterbatasan metode pemangkasan statis dalam beradaptasi dengan perubahan distribusi data
+& Mengembangkan metode pemangkasan dinamis untuk struktur sparse ganda dalam DNN
+& Dynamic pruning
+& Fleksibilitas tinggi, akurasi terjaga, dan peningkatan efisiensi komputasi \\
+\hline
+
+3 & Liu et al. (2021) \cite{9453104}
+& Kesulitan dalam menentukan rasio pemangkasan yang optimal untuk setiap layer
+& Mengembangkan metode pemangkasan kanal otomatis yang kondisional untuk DNN
+& Conditional automated channel pruning
+& Penentuan rasio pemangkasan yang optimal secara otomatis dengan akurasi terjaga \\
+\hline
+
+4 & Ding et al. (2021) \cite{9258919}
+& Keterbatasan metode pemangkasan yang tidak mempertimbangkan karakteristik data
+& Mengembangkan metode pemangkasan lunak yang dipandu data menggunakan LSTM
+& LSTM-guided soft pruning
+& Peningkatan akurasi dan efisiensi model dengan mempertahankan informasi penting \\
+\hline
+
+5 & Lin et al. (2020) \cite{9049161}
+& Kebutuhan teknologi pemangkasan jaringan saraf yang efisien untuk AMC di perangkat edge
+& Meningkatkan teknologi pemangkasan jaringan saraf untuk AMC di perangkat edge
+& Sensitivity Based Pruning
+& Peningkatan akurasi klasifikasi dan efisiensi komputasi untuk AMC di perangkat edge \\
+\hline
+
+\end{longtable}
+\end{footnotesize}
+\end{landscape}

@@ -1,0 +1,1003 @@
+\chapter{\babEmpat}
+\label{bab:4}
+
+\begin{figure}[h!]
+\centering
+\includegraphics[width=0.9\textwidth]{assets/pics/diagram_alur_implementasi.png}
+\caption{Diagram Alur Implementasi Sistem HAR pada Perangkat Edge}
+\label{fig:diagram_alur_implementasi}
+\end{figure}
+
+\section{Pengembangan Model HAR}
+Pada bagian ini akan membahas tentang pengembangan model HAR dimana tahapnya terdapat pra-pemrosesan data, yang dilanjutkan dengan model training, dan model evaluation.
+
+\begin{figure}[h!]
+\centering
+\includegraphics[width=0.8\textwidth]{assets/pics/diagram_training_process.png}
+\caption{Proses Training dan Evaluasi Model HAR}
+\label{fig:diagram_training_process}
+\end{figure}
+
+\subsection{Pra-pemrosesan Data Sekunder}
+
+\subsubsection{Deskripsi Dataset}
+Dataset yang digunakan dalam penelitian ini berasal dari WISDM (Wireless Sensor Data Mining) Lab, yang terdiri dari data akselerometer dan giroskop yang dikumpulkan dari smartphone dan smartwatch. Dataset ini mencakup 51 subjek yang melakukan 18 aktivitas sehari-hari selama 3 menit setiap aktivitas. Untuk penelitian ini, kami fokus pada enam aktivitas utama: berjalan (A), jogging (B), naik tangga (C), duduk (D), berdiri (E), dan mengetik (F).
+
+Data mentah terdiri dari pembacaan sensor dengan frekuensi 20 Hz (20 pembacaan per detik) untuk setiap sumbu x, y, dan z dari akselerometer dan giroskop. Setiap baris data mentah berisi informasi tentang ID subjek, kode aktivitas, timestamp Unix, dan nilai sensor untuk masing-masing sumbu.
+
+\subsubsection{Tahapan Normalisasi Data}
+Proses normalisasi data melibatkan beberapa langkah:
+\begin{enumerate}
+\item \textbf{Pembersihan data}: Menghapus karakter non-numerik (kecuali titik desimal) dari nilai sensor.
+\item \textbf{Konversi tipe data}: Mengubah kolom numerik menjadi tipe float untuk memfasilitasi operasi matematika.
+\item \textbf{Sinkronisasi waktu}: Mengkonversi timestamp Unix menjadi waktu relatif dalam detik, dimulai dari 0 untuk setiap kelompok aktivitas per subjek.
+\item \textbf{Resampling}: Menyeragamkan frekuensi sampling menjadi tepat 20 Hz menggunakan interpolasi linear untuk mengisi nilai yang hilang atau menyesuaikan interval waktu yang tidak konsisten.
+\end{enumerate}
+
+\subsubsection{Metode Segmentasi Data Time Series}
+Segmentasi data time series dilakukan menggunakan metode sliding window dengan parameter sebagai berikut:
+\begin{itemize}
+\item Ukuran jendela (window size): 20 sampel, setara dengan 1 detik data pada frekuensi 20 Hz.
+\item Ukuran langkah (step size): 10 sampel, menghasilkan overlap 50\% antara jendela yang berurutan.
+\end{itemize}
+
+\begin{center}
+    \includegraphics[width=0.9\textwidth]{assets/pics/contoh_data_preprocessed.png}
+    \captionof{figure}{Contoh Data Window untuk kegiatan berjalan dengan grafik diatas merupakan data sensor akselerometer di sumbu X,Y,Z dan grafik dibawahnya data gyroscope di sumbu X,Y,Z.}
+    \label{fig:processed_data}
+\end{center}
+
+Setiap jendela mengandung data akselerometer dan giroskop untuk sumbu x, y, dan z, sehingga total terdapat 6 sinyal time series per jendela.
+
+\subsubsection{Teknik Feature Extraction}
+Dalam pendekatan ini, kami melakukan ekstraksi fitur statistik dari data sensor untuk setiap jendela waktu. Proses ekstraksi fitur melibatkan perhitungan tujuh statistik deskriptif untuk masing-masing dari enam sinyal sensor (accel$_x$, accel$_y$, accel$_z$, gyro$_x$, gyro$_y$, gyro$_z$). Fitur-fitur yang diekstrak meliputi:
+\begin{itemize}
+\item Mean (rata-rata)
+\item Standard deviation (standar deviasi)
+\item Maximum (nilai maksimum)
+\item Minimum (nilai minimum)
+\item Median
+\item 25th percentile (persentil ke-25)
+\item 75th percentile (persentil ke-75)
+\end{itemize}
+
+Proses ini menghasilkan total 42 fitur (7 statistik $\times$ 6 sinyal) untuk setiap jendela data, yang kemudian digunakan sebagai input ke model deep learning. Pendekatan ini memungkinkan model untuk bekerja dengan representasi yang lebih kompak dan informatif dari data mentah, yang dapat meningkatkan efisiensi dan efektivitas proses pembelajaran.
+
+\subsubsection{Hasil Prapemrosesan dan Pembagian Dataset}
+Setelah melalui tahapan prapemrosesan, dataset mengalami transformasi sebagai berikut:
+\begin{enumerate}
+\item Data yang telah di-resample: 1.063.024 sampel dengan 9 fitur
+\item Data yang telah di-window: 105.826 sampel dengan 9 fitur
+\item Pembagian dataset:
+\begin{itemize}
+\item Set pelatihan: 84.660 sampel (80\% dari total)
+\item Set pengujian: 21.166 sampel (20\% dari total)
+\end{itemize}
+\end{enumerate}
+
+Distribusi aktivitas dalam set pelatihan dan pengujian adalah sebagai berikut:
+\begin{table}[h!]
+\centering
+\begin{tabular}{|c|c|c|}
+\hline
+\textbf{Aktivitas} & \textbf{Set Pelatihan (\%)} & \textbf{Set Pengujian (\%)} \\
+\hline
+A (Berjalan) & 17,24\% & 17,24\% \\
+B (Jogging) & 16,87\% & 16,87\% \\
+C (Naik Tangga) & 16,24\% & 16,24\% \\
+D (Duduk) & 16,92\% & 16,92\% \\
+E (Berdiri) & 16,83\% & 16,83\% \\
+F (Mengetik) & 15,91\% & 15,91\% \\
+\hline
+\end{tabular}
+\caption{Distribusi Aktivitas dalam Set Pelatihan dan Pengujian}
+\label{tab:activity_distribution}
+\end{table}
+
+Distribusi yang hampir identik antara set pelatihan dan pengujian menunjukkan keberhasilan stratified sampling dalam mempertahankan representasi yang seimbang dari setiap aktivitas.
+
+\subsection{Arsitektur Model}
+
+\subsubsection{Arsitektur Shallow}
+Shallow diimplementasikan menggunakan jaringan saraf dengan struktur:
+\begin{itemize}
+\item Input layer: 42 neuron
+\item Hidden layer: 100 neuron
+\item Output layer: 6 neuron (softmax activation)
+\end{itemize}
+
+Shallow dipilih karena kemampuannya dalam menangani klasifikasi multi-kelas dengan baik, terutama ketika jumlah fitur lebih besar daripada jumlah sampel.
+
+\begin{center}
+    \includegraphics[width=0.36\textwidth]{assets/pics/arsitektur_shallow.png}
+    \captionof{figure}{Visualisasi struktur shallow network}
+    \label{fig:Deep-structure}
+\end{center}
+
+\subsubsection{Deep Network}
+Deep Network adalah jaringan saraf feedforward yang terdiri dari beberapa layer fully connected. Struktur Deep Network yang digunakan adalah:
+\begin{itemize}
+\item Input layer: 42 neuron (sesuai jumlah fitur)
+\item Hidden layer 1: 512 neuron
+\item Hidden layer 2: 256 neuron
+\item Hidden layer 3: 128 neuron
+\item Hidden layer 4: 64 neuron
+\item Output layer: 6 neuron (sesuai jumlah kelas)
+\end{itemize}
+
+Setiap hidden layer diikuti oleh Batch Normalization dan Dropout untuk mengurangi overfitting.
+Deep dipilih karena kemampuannya untuk menangani data non-linear dan kemudahannya dalam implementasi. Struktur berlapis memungkinkan model untuk mempelajari representasi fitur yang kompleks.
+
+\begin{center}
+    \includegraphics[width=0.36\textwidth]{assets/pics/arsitektur_mlp.png}
+    \captionof{figure}{Visualisasi struktur Deep}
+    \label{fig:Deep-structure}
+\end{center}
+
+\subsubsection{Konfigurasi GRU}
+Arsitektur GRU yang digunakan terdiri dari:
+\begin{itemize}
+\item Input layer
+\item GRU layer 1: 64 unit dengan return sequences
+\item Batch Normalization
+\item GRU layer 2: 128 unit
+\item Batch Normalization
+\item Dense layer: 64 neuron
+\item Dropout (0.5)
+\item Output layer: 6 neuron (softmax activation)
+\end{itemize}
+
+GRU dipilih karena kemampuannya dalam menangani data sekuensial dan memori jangka panjang, yang sangat berguna untuk data time series seperti dalam HAR.
+
+\begin{center}
+    \includegraphics[width=0.36\textwidth]{assets/pics/arsitektur_gru.png}
+    \captionof{figure}{Visualisasi struktur GRU}
+    \label{fig:gru-structure}
+\end{center}
+
+\subsubsection{Arsitektur 1DCNN}
+Model 1DCNN terdiri dari:
+\begin{itemize}
+\item Input layer
+\item 3 blok Convolutional layer (Conv1D - BatchNorm - MaxPooling1D):
+    \begin{itemize}
+    \item Conv1D (64 filter, kernel size 3)
+    \item Conv1D (128 filter, kernel size 3)
+    \item Conv1D (256 filter, kernel size 3)
+    \end{itemize}
+\item Global Average Pooling 1D
+\item Dense layer: 128 neuron
+\item Dropout (0.5)
+\item Output layer: 6 neuron (softmax activation)
+\end{itemize}
+
+1DCNN dipilih karena kemampuannya dalam menangkap pola lokal dan invariansi terhadap translasi dalam data time series, yang sangat relevan untuk HAR.
+
+\begin{center}
+    \includegraphics[width=0.36\textwidth]{assets/pics/arsitektur_1dcnn.png}
+    \captionof{figure}{Visualisasi struktur 1DCNN}
+    \label{fig:1dcnn-structure}
+\end{center}
+
+\subsubsection{Struktur LSTM-CNN}
+Model hybrid LSTM-CNN terdiri dari:
+\begin{itemize}
+\item Input layer
+\item 2 LSTM layer (32 unit masing-masing)
+\item Reshape layer
+\item 2 Conv2D layer:
+    \begin{itemize}
+    \item Conv2D (64 filter, kernel size 5x1)
+    \item Conv2D (128 filter, kernel size 3x1)
+    \end{itemize}
+\item Global Average Pooling 2D
+\item Batch Normalization
+\item Output layer: 6 neuron (softmax activation)
+\end{itemize}
+
+LSTM-CNN dipilih untuk menggabungkan kekuatan LSTM dalam menangkap dependensi jangka panjang dan kemampuan CNN dalam menangkap fitur lokal. Kombinasi ini diharapkan dapat meningkatkan akurasi dalam tugas HAR yang kompleks.
+
+\begin{center}
+    \includegraphics[width=0.36\textwidth]{assets/pics/arsitektur_lstmcnn.png}
+    \captionof{figure}{Visualisasi struktur LSTM-CNN}
+    \label{fig:lstmcnn-structure}
+\end{center}
+
+\subsection{Proses Training Model}
+Pada tahap awal,  dievaluasi performa dari lima model yang berbeda untuk tugas \f{Human Activity Recognition} (HAR). Evaluasi ini mencakup akurasi, F1-score, ukuran model, analisis \f{training history}, dan \f{confusion matrix}. Berikut adalah rincian performa untuk setiap model:
+\subsubsection{Akurasi dan F1-Score}
+Akurasi dan F1-score merupakan metrik utama yang digunakan untuk mengevaluasi performa klasifikasi model. Berikut adalah hasil untuk setiap model:
+\begin{table}[h!]
+\centering
+\begin{tabular}{|l|c|c|}
+\hline
+\textbf{Model} & \textbf{Accuracy (\%)} & \textbf{F1-Score (\%)} \\
+\hline
+Deep & 89,79 & 89,86 \\
+Shallow & 86,21 & 86,13 \\
+GRU & 92,07 & 92,11 \\
+1DCNN & 90,95 & 91,01 \\
+LSTM-CNN & 90,91 & 90,89 \\
+\hline
+\end{tabular}
+\caption{Akurasi dan F1-Score Model HAR}
+\label{tab:model_performance}
+\end{table}
+Dari Tabel \ref{tab:model_performance}, dapat dilihat bahwa model GRU menunjukkan performa terbaik dengan akurasi 92,07\% dan F1-score 92,11\%. Model Shallow memiliki performa terendah di antara kelima model.
+
+\subsubsection{Training History}
+Untuk memberikan gambaran lebih mendalam tentang proses pelatihan, kami menyajikan grafik \f{training history} untuk setiap model. Grafik ini menunjukkan perkembangan akurasi dan \f{loss} selama proses pelatihan.
+\begin{figure}[h!]
+\centering
+\includegraphics[width=0.8\textwidth]{assets/pics/shallow_training_history.png}
+\caption{Training History Model Shallow Network}
+\label{fig:shallow_history}
+\end{figure}
+\begin{figure}[h!]
+\centering
+\includegraphics[width=0.8\textwidth]{assets/pics/mlp_training_history.png}
+\caption{Training History Model Deep}
+\label{fig:Deep_history}
+\end{figure}
+\begin{figure}[h!]
+\centering
+\includegraphics[width=0.8\textwidth]{assets/pics/gru_training_history.png}
+\caption{Training History Model GRU}
+\label{fig:gru_history}
+\end{figure}
+\begin{figure}[h!]
+\centering
+\includegraphics[width=0.8\textwidth]{assets/pics/1dcnn_training_history.png}
+\caption{Training History Model 1DCNN}
+\label{fig:1dcnn_history}
+\end{figure}
+\begin{figure}[h!]
+\centering
+\includegraphics[width=0.8\textwidth]{assets/pics/normal_lstm_cnn_training_history.png}
+\caption{Training History Model LSTM-CNN}
+\label{fig:lstm_cnn_history}
+\end{figure}
+Gambar \ref{fig:shallow_history} hingga \ref{fig:lstm_cnn_history} menunjukkan \f{training history} untuk setiap model. Dapat diamati bahwa:
+\begin{itemize}
+\item Model Shallow (Gambar \ref{fig:shallow_history}) menunjukkan konvergensi yang relatif cepat, dengan akurasi validasi mencapai sekitar 92\% pada epoch ke-30. Namun, terdapat indikasi \f{overfitting} karena akurasi pelatihan terus meningkat sementara akurasi validasi cenderung stabil.
+\item Model Deep (Gambar \ref{fig:Deep_history}) memperlihatkan peningkatan akurasi yang stabil selama pelatihan, mencapai akurasi validasi sekitar 90\% pada epoch ke-28. Meskipun ada sedikit \f{overfitting}, perbedaan antara akurasi pelatihan dan validasi tidak terlalu signifikan. Pada proses ini test validasi terdapat regularisasi yang menyebabkan hasilnya lebih baik dari training.
+\item Model GRU (Gambar \ref{fig:gru_history}) menunjukkan performa yang sangat baik dengan konvergensi cepat. Akurasi validasi mencapai lebih dari 90\% sebelum epoch ke-20 dan terus meningkat hingga sekitar 91\% pada epoch ke-90. Model ini menunjukkan generalisasi yang baik dengan selisih kecil antara akurasi pelatihan dan validasi.
+\item Model 1DCNN (Gambar \ref{fig:1dcnn_history}) menunjukkan konvergensi yang cepat dan akurasi yang tinggi, mencapai akurasi validasi sekitar 91\% pada epoch ke-45. Meskipun ada sedikit \f{overfitting}, model ini menunjukkan performa yang stabil dan konsisten.
+\item Model LSTM-CNN (Gambar \ref{fig:lstm_cnn_history}) memperlihatkan peningkatan akurasi yang konsisten, mencapai akurasi validasi sekitar 87\% pada epoch ke-200. Model ini menunjukkan generalisasi yang sangat baik dengan kurva akurasi pelatihan dan validasi yang hampir berhimpit, namun konvergensinya lebih lambat dibandingkan model lain.
+\end{itemize}
+
+\subsubsection{Confusion Matrix}
+Untuk analisis lebih lanjut, kami menyajikan \f{confusion matrix} untuk setiap model. \f{Confusion matrix} ini membantu dalam memahami kinerja model untuk setiap kelas aktivitas.
+\begin{table}[h!]
+\centering
+\small
+\begin{tabular}{|l|c|c|c|c|c|c|}
+\hline
+\textbf{Aktual $\backslash$ Prediksi} & \textbf{Berjalan} & \textbf{Berlari} & \textbf{Tangga} & \textbf{Duduk} & \textbf{Berdiri} & \textbf{Mengetik} \\
+\hline
+Berjalan & 3041 & 34 & 497 & 37 & 25 & 15 \\
+\hline
+Berlari & 106 & 3370 & 76 & 9 & 7 & 2 \\
+\hline
+Tangga & 741 & 77 & 2478 & 45 & 72 & 24 \\
+\hline
+Duduk & 49 & 9 & 73 & 2886 & 161 & 403 \\
+\hline
+Berdiri & 41 & 11 & 104 & 275 & 3093 & 38 \\
+\hline
+Mengetik & 7 & 0 & 9 & 205 & 4 & 3142 \\
+\hline
+\end{tabular}
+\caption{Confusion Matrix Model Shallow Network}
+\label{tab:shallow_confusion}
+\end{table}
+\begin{table}[h!]
+\centering
+\small
+\begin{tabular}{|l|c|c|c|c|c|c|}
+\hline
+\textbf{Aktual $\backslash$ Prediksi} & \textbf{Berjalan} & \textbf{Berlari} & \textbf{Tangga} & \textbf{Duduk} & \textbf{Berdiri} & \textbf{Mengetik} \\
+\hline
+Berjalan & 3034 & 33 & 458 & 68 & 33 & 23 \\
+\hline
+Berlari & 79 & 3378 & 81 & 12 & 13 & 7 \\
+\hline
+Tangga & 569 & 64 & 2663 & 58 & 60 & 23 \\
+\hline
+Duduk & 48 & 8 & 81 & 2917 & 264 & 263 \\
+\hline
+Berdiri & 55 & 6 & 92 & 282 & 3092 & 35 \\
+\hline
+Mengetik & 9 & 0 & 13 & 344 & 7 & 2994 \\
+\hline
+\end{tabular}
+\caption{Confusion Matrix Model Deep}
+\label{tab:Deep_confusion}
+\end{table}
+\begin{table}[h!]
+\centering
+\small
+\begin{tabular}{|l|c|c|c|c|c|c|}
+\hline
+\textbf{Aktual $\backslash$ Prediksi} & \textbf{Berjalan} & \textbf{Berlari} & \textbf{Tangga} & \textbf{Duduk} & \textbf{Berdiri} & \textbf{Mengetik} \\
+\hline
+Berjalan & 3316 & 25 & 270 & 25 & 11 & 2 \\
+\hline
+Berlari & 34 & 3480 & 44 & 9 & 2 & 1 \\
+\hline
+Tangga & 178 & 32 & 3138 & 33 & 53 & 3 \\
+\hline
+Duduk & 30 & 6 & 43 & 3215 & 125 & 162 \\
+\hline
+Berdiri & 27 & 4 & 64 & 260 & 3191 & 16 \\
+\hline
+Mengetik & 4 & 0 & 3 & 250 & 3 & 3107 \\
+\hline
+\end{tabular}
+\caption{Confusion Matrix Model GRU}
+\label{tab:gru_confusion}
+\end{table}
+\begin{table}[h!]
+\centering
+\small
+\begin{tabular}{|l|c|c|c|c|c|c|}
+\hline
+\textbf{Aktual $\backslash$ Prediksi} & \textbf{Berjalan} & \textbf{Berlari} & \textbf{Tangga} & \textbf{Duduk} & \textbf{Berdiri} & \textbf{Mengetik} \\
+\hline
+Berjalan & 3163 & 12 & 444 & 26 & 3 & 1 \\
+\hline
+Berlari & 53 & 3450 & 57 & 9 & 1 & 1 \\
+\hline
+Tangga & 294 & 26 & 3063 & 24 & 29 & 1 \\
+\hline
+Duduk & 24 & 4 & 65 & 3221 & 87 & 180 \\
+\hline
+Berdiri & 30 & 0 & 90 & 221 & 3207 & 14 \\
+\hline
+Mengetik & 6 & 0 & 10 & 295 & 8 & 3048 \\
+\hline
+\end{tabular}
+\caption{Confusion Matrix Model 1DCNN}
+\label{tab:1dcnn_confusion}
+\end{table}
+\begin{table}[h!]
+\centering
+\small
+\begin{tabular}{|l|c|c|c|c|c|c|}
+\hline
+\textbf{Aktual $\backslash$ Prediksi} & \textbf{Berjalan} & \textbf{Berlari} & \textbf{Tangga} & \textbf{Duduk} & \textbf{Berdiri} & \textbf{Mengetik} \\
+\hline
+Berjalan & 3316 & 25 & 270 & 25 & 11 & 2 \\
+\hline
+Berlari & 34 & 3480 & 44 & 9 & 2 & 1 \\
+\hline
+Tangga & 178 & 32 & 3138 & 33 & 53 & 3 \\
+\hline
+Duduk & 30 & 6 & 43 & 3215 & 125 & 162 \\
+\hline
+Berdiri & 27 & 4 & 64 & 260 & 3191 & 16 \\
+\hline
+Mengetik & 4 & 0 & 3 & 250 & 3 & 3107 \\
+\hline
+\end{tabular}
+\caption{Confusion Matrix Model LSTM-CNN}
+\label{tab:lstm_cnn_confusion}
+\end{table}
+Analisis \f{confusion matrix} dari Tabel \ref{tab:shallow_confusion} hingga \ref{tab:lstm_cnn_confusion} memberikan wawasan yang lebih mendalam tentang kinerja setiap model:
+\begin{itemize}
+\item Model Shallow (Tabel \ref{tab:shallow_confusion}) menunjukkan kesulitan dalam membedakan aktivitas "Berjalan" dan "Tangga", serta "Duduk" dan "Mengetik".
+\item Model Deep (Tabel \ref{tab:Deep_confusion}) memiliki performa yang lebih baik dibandingkan Shallow, namun masih mengalami kesulitan serupa.
+\item Model GRU (Tabel \ref{tab:gru_confusion}) menunjukkan peningkatan signifikan dalam klasifikasi, terutama untuk aktivitas "Berjalan" dan "Berlari".
+\item Model 1DCNN (Tabel \ref{tab:1dcnn_confusion}) memiliki performa yang sangat baik, dengan sedikit kesalahan klasifikasi antara "Berjalan" dan "Tangga".
+\item Model LSTM-CNN (Tabel \ref{tab:lstm_cnn_confusion}) menunjukkan kinerja yang setara dengan model GRU, dengan sedikit variasi dalam pola kesalahan klasifikasi.
+\end{itemize}
+Ukuran model adalah faktor penting, terutama jika model akan diimplementasikan pada perangkat dengan sumber daya terbatas. Berikut adalah ukuran masing-masing model:
+\begin{table}[h!]
+\centering
+\begin{tabular}{|l|c|}
+\hline
+\textbf{Model} & \textbf{Ukuran (MB)} \\
+\hline
+Deep & 2,32 \\
+Shallow & 0,08 \\
+GRU & 1,16 \\
+1DCNN & 1,88 \\
+LSTM-CNN & 0,50 \\
+\hline
+\end{tabular}
+\caption{Ukuran Model HAR}
+\label{tab:model_size}
+\end{table}
+Model Shallow memiliki ukuran terkecil (0.08 MB), sementara Deep memiliki ukuran terbesar (2,32 MB).
+
+
+\section{Optimasi Model}
+
+\begin{figure}[h!]
+\centering
+\includegraphics[width=0.85\textwidth]{assets/pics/diagram_optimasi.png}
+\caption{Proses Optimasi Model dengan Pruning dan Quantization}
+\label{fig:diagram_optimasi}
+\end{figure}
+
+\subsection{Implementasi Pruning}
+Setelah menerapkan teknik pruning pada model-model awal, kami mengevaluasi kembali performa model-model tersebut. \f{Pruning} bertujuan untuk mengurangi ukuran model tanpa mengorbankan akurasi secara signifikan. Berikut adalah hasil evaluasi:
+\begin{itemize}
+\item \textbf{Perubahan akurasi dan F1-Score}
+Tabel berikut menunjukkan perbandingan akurasi dan F1-Score antara model awal dan model setelah pruning:
+\begin{table}[h!]
+\centering
+\begin{tabular}{|l|c|c|c|c|}
+\hline
+\textbf{Model} & \textbf{Accuracy (\%)} & \textbf{Accuracy$_P$ (\%)} & \textbf{F1-Score (\%)} & \textbf{F1-Score$_P$ (\%)} \\
+\hline
+Deep & 89,79 & 89,74 & 89,86 & 89,80 \\
+Shallow & 86,21 & 85,45 & 86,13 & 85,41 \\
+GRU & 92,07 & 92,18 & 92,11 & 92,21 \\
+1DCNN & 90,95 & 90,95 & 91,01 & 91,01 \\
+LSTM-CNN & 90,91 & 89,75 & 90,89 & 89,78 \\
+\hline
+\end{tabular}
+\caption{Perbandingan Akurasi dan F1-Score Sebelum dan Setelah Pruning}
+\label{tab:pruning_performance}
+\end{table}
+Dari tabel di atas, kita dapat melihat bahwa:
+\begin{itemize}
+\item Model GRU menunjukkan sedikit peningkatan performa setelah \f{pruning}.
+\item Model 1DCNN mempertahankan performanya.
+\item Model Deep mengalami penurunan performa yang sangat kecil.
+\item Model Shallow mengalami penurunan performa yang cukup signifikan, dengan penurunan akurasi sebesar $\sim$0,76\% dan F1-Score sebesar $\sim$0,72\%.
+\item Model LSTM-CNN mengalami penurunan performa yang cukup terlihat, dengan penurunan akurasi dan F1-Score sekitar 1,16% dan 1,11% masing-masing.
+\end{itemize}
+\item \textbf{Reduksi ukuran model}
+Tabel berikut menunjukkan perbandingan ukuran model sebelum dan setelah pruning:
+\begin{table}[h!]
+\centering
+\begin{tabular}{|l|c|c|c|}
+\hline
+\textbf{Model} & \textbf{Ukuran Awal (MB)} & \textbf{Ukuran Setelah Pruning (MB)} & \textbf{Reduksi (\%)} \\
+\hline
+Deep & 2,32 & 0,81 & 65,09 \\
+Shallow & 0,08 & 0,02 & 75 \\
+GRU & 1,16 & 0,41 & 64,66 \\
+1DCNN & 1,88 & 0,66 & 64,89 \\
+LSTM-CNN & 0,50 & 0,18 & 64,00 \\
+\hline
+\end{tabular}
+\caption{Perbandingan Ukuran Model Sebelum dan Setelah Pruning}
+\label{tab:pruning_size}
+\end{table}
+Dari tabel di atas, kita dapat melihat bahwa:
+\begin{itemize}
+\item Semua model mengalami reduksi ukuran yang signifikan, dengan pengecualian Shallow yang hanya mengalami sedikit pengurangan.
+\item Deep, GRU, 1DCNN, dan LSTM-CNN mengalami reduksi ukuran sekitar 64-65\%.
+\item Shallow, yang awalnya sudah memiliki ukuran terkecil, hanya mengalami reduksi sebesar 16,39\%.
+\end{itemize}
+\end{itemize}
+
+\subsection{Implementasi Kuantisasi}
+Setelah menerapkan teknik pruning dan kuantisasi pada model-model, kami mengevaluasi kembali performa model-model tersebut. Kombinasi pruning dan kuantisasi bertujuan untuk lebih mengurangi ukuran model dengan tetap mempertahankan akurasi sebaik mungkin.
+
+\subsubsection{Analisis Performa Model}
+Hasil evaluasi menunjukkan bahwa semua model mengalami penurunan performa setelah kuantisasi. Model GRU tetap mempertahankan performa terbaik meskipun mengalami penurunan. Model Shallow dan LSTM-CNN menunjukkan penurunan performa yang paling signifikan, sementara Model Deep dan 1DCNN menunjukkan ketahanan yang cukup baik terhadap kuantisasi.
+
+\begin{table}[h!]
+\centering
+\begin{tabular}{|l|c|c|c|c|c|c|}
+\hline
+\textbf{Model} & \textbf{Acc (\%)} & \textbf{Acc$P$ (\%)} & \textbf{Acc${PQ}$ (\%)} & \textbf{F1 (\%)} & \textbf{F1$P$ (\%)} & \textbf{F1${PQ}$ (\%)} \\
+\hline
+Deep & 89,79 & 89,74 & 89,42 & 89,86 & 89,80 & 89,48 \\
+Shallow & 86,21 & 86,13 & 85.45 & 85.41 & 80,92 & 80,98 \\
+GRU & 92,07 & 92,18 & 90,26 & 92,11 & 92,21 & 90,21 \\
+1DCNN & 90,95 & 90,95 & 89,56 & 91,01 & 91,01 & 89,63 \\
+LSTM-CNN & 90,91 & 89,75 & 83,87 & 90,89 & 89,78 & 83,89 \\
+\hline
+\end{tabular}
+\caption{Perbandingan Akurasi dan F1-Score Sebelum dan Setelah Pruning dan Kuantisasi}
+\label{tab:pruning_quantization_performance}
+\end{table}
+
+\subsubsection{Analisis Reduksi Ukuran Model}
+Implementasi pruning dan kuantisasi berhasil mereduksi ukuran model secara signifikan. Model Deep mencapai reduksi ukuran terbesar hingga 90,95\% dari ukuran awalnya. Model Shallow, meskipun awalnya sudah berukuran kecil, masih dapat direduksi hingga 87,50\%. Secara keseluruhan, total reduksi ukuran model berkisar antara 86% hingga 91%.
+
+\begin{table}[h!]
+\centering
+\begin{tabular}{|l|c|c|c|c|}
+\hline
+\textbf{Model} & \textbf{Ukuran Awal (MB)} & \textbf{Ukuran$P$ (MB)} & \textbf{Ukuran${PQ}$ (MB)} & \textbf{Reduksi Total (\%)} \\
+\hline
+Deep & 2,32 & 0,81 & 0,21 & 90,95 \\
+Shallow & 0,08 & 0,02 & 0,01 & 87,50 \\
+GRU & 1,16 & 0,41 & 0,15 & 87,07 \\
+1DCNN & 1,88 & 0,66 & 0,18 & 90,43 \\
+LSTM-CNN & 0,50 & 0,18 & 0,07 & 86,00 \\
+\hline
+\end{tabular}
+\caption{Perbandingan Ukuran Model Sebelum dan Setelah Pruning dan Kuantisasi}
+\label{tab:pruning_quantization_size}
+\end{table}
+
+\section{Implementasi pada Perangkat Edge}
+\subsection{Deployment pada ESP32}
+Evaluasi pada ESP32 menunjukkan bahwa model Shallow mencapai performa terbaik dengan latency terendah dan throughput tertinggi. Model Deep juga menunjukkan performa yang kompetitif. Namun, model-model kompleks seperti GRU dan LSTM-CNN mengalami latency yang sangat tinggi dan throughput rendah pada platform ini.
+
+\begin{table}[h!]
+\centering
+\begin{tabular}{|l|c|c|}
+\hline
+\textbf{Model} & \textbf{Latency (ms)} & \textbf{Throughput (infer/s)} \\
+\hline
+Deep & 61,16 & 16,35 \\
+Shallow & 44,04 & 22,71 \\
+GRU & 4.197,67 & 0,24 \\
+1DCNN & 118,13 & 8,47 \\
+LSTM-CNN & 9.816,47 & 0,10 \\
+\hline
+\end{tabular}
+\caption{Performa Model pada ESP32}
+\label{tab:esp32_performance}
+\end{table}
+
+
+
+\subsection{Deployment pada ESP32-S3}
+Pengujian pada ESP32-S3 menunjukkan peningkatan performa yang signifikan dibandingkan dengan ESP32 standar. Model Shallow tetap mengungguli model lainnya dalam hal kecepatan, diikuti oleh model Deep dan 1DCNN. Model-model kompleks seperti GRU dan LSTM-CNN, meskipun masih memiliki latency yang relatif tinggi, menunjukkan peningkatan performa yang substansial.
+
+\begin{table}[h!]
+\centering
+\begin{tabular}{|l|c|c|}
+\hline
+\textbf{Model} & \textbf{Latency (ms)} & \textbf{Throughput (infer/s)} \\
+\hline
+Deep & 8,90 & 112,39 \\
+Shallow & 6,05 & 165,34 \\
+GRU & 580,68 & 1,72 \\
+1DCNN & 17,06 & 58,62 \\
+LSTM-CNN & 1.406,78 & 0,71 \\
+\hline
+\end{tabular}
+\caption{Performa Model pada ESP32-S3}
+\label{tab:esp32s3_performance}
+\end{table}
+
+\subsubsection{Analisis Peningkatan Performa dengan SIMD}
+Fitur SIMD (Single Instruction, Multiple Data) pada ESP32-S3 memberikan peningkatan performa yang signifikan pada semua model. Model Deep mengalami peningkatan throughput sebesar 587\%, Shallow 628\%, GRU 617\%, 1DCNN 592\%, dan LSTM-CNN 610\%. Peningkatan yang konsisten ini membuktikan efektivitas fitur SIMD dalam mempercepat operasi matriks dan vektor yang umum dalam model machine learning.
+
+\section{Analisis Komparatif}
+
+Pada bagian ini menyakikan analisis komparatif berupa trade-off dan justifikasi optimasi, serta pengaruh hardware dan skor AHP.
+
+\subsection{Analisis Trade-off dan Justifikasi Optimasi}
+
+\subsubsection{Trade-off Ukuran vs Akurasi}
+Optimasi model melalui pruning dan kuantisasi menunjukkan trade-off yang signifikan antara ukuran model dan akurasi. 
+
+\begin{table}[h!]
+\centering
+\begin{tabular}{|l|c|c|c|c|c|c|}
+\hline
+\textbf{Model} & \multicolumn{2}{c|}{\textbf{Original}} & \multicolumn{2}{c|}{\textbf{After Pruning}} & \multicolumn{2}{c|}{\textbf{After Pruning \& Quantization}} \\
+\cline{2-7}
+& \textbf{Acc (\%)} & \textbf{Size (MB)} & \textbf{Acc (\%)} & \textbf{Size (MB)} & \textbf{Acc (\%)} & \textbf{Size (MB)} \\
+\hline
+Deep & 89,79 & 2,32 & 89,74 & 0,81 & 89,42 & 0,21 \\
+Shallow & 86,21 & 0,08 & 85,45 & 0,04 & 80,92 & 0,01 \\
+GRU & 92,07 & 1,16 & 92,18 & 0,41 & 90,26 & 0,15 \\
+1DCNN & 90,95 & 1,88 & 90,95 & 0,66 & 89,56 & 0,18 \\
+LSTM-CNN & 90,91 & 0,50 & 89,75 & 0,18 & 83,87 & 0,07 \\
+\hline
+\end{tabular}
+\caption{Perbandingan Akurasi dan Ukuran Model pada Setiap Tahap Optimasi}
+\label{tab:accuracy_size_comparison}
+\end{table}
+
+Pruning berhasil mengurangi ukuran model dengan dampak minimal pada akurasi, sementara kuantisasi memberikan pengurangan ukuran lebih lanjut dengan trade-off penurunan akurasi yang lebih signifikan. Model GRU dan 1DCNN menunjukkan ketahanan terbaik terhadap optimasi, sementara Shallow dan LSTM-CNN mengalami penurunan akurasi yang lebih besar.
+
+\subsubsection{Trade-off Performa vs Resource}
+Evaluasi pada ESP32-S3 menunjukkan trade-off yang jelas antara performa dan penggunaan sumber daya.
+
+\begin{table}[h!]
+\centering
+\begin{tabular}{|l|c|c|c|c|}
+\hline
+\textbf{Model} & \textbf{Akurasi (\%)} & \textbf{Ukuran (MB)} & \textbf{Latency (ms)} & \textbf{Throughput (inf/s)} \\
+\hline
+Deep & 89,42 & 0,21 & 8,90 & 112,39 \\
+Shallow & 80,92 & 0,01 & 6,05 & 165,34 \\
+GRU & 90,26 & 0,15 & 580,68 & 1,72 \\
+1DCNN & 89,56 & 0,18 & 17,06 & 58,62 \\
+LSTM-CNN & 83,87 & 0,07 & 1.406,78 & 0,71 \\
+\hline
+\end{tabular}
+\caption{Perbandingan Kinerja Model setelah Optimasi pada ESP32-S3}
+\label{tab:model_comparison}
+\end{table}
+
+Model 1DCNN menawarkan keseimbangan optimal antara akurasi (89,56\%), ukuran model (0,18 MB), dan latency (17,06 ms). Meskipun GRU memiliki akurasi tertinggi, latency-nya yang tinggi membatasi penggunaan dalam aplikasi real-time. Shallow mencapai throughput tertinggi namun dengan trade-off akurasi yang signifikan.
+
+\subsubsection{Justifikasi Kebutuhan Optimasi}
+Optimasi model menjadi kritis untuk implementasi HAR pada perangkat edge karena beberapa faktor:
+
+1. Batasan Memori: ESP32-S3 memiliki memori terbatas, membutuhkan model yang kompak namun tetap akurat.
+
+2. Kebutuhan Real-time: Aplikasi HAR memerlukan respon cepat, menjadikan latency sebagai pertimbangan utama.
+
+3. Efisiensi Energi: Model yang lebih kecil dan optimasi komputasi berkontribusi pada penggunaan daya yang lebih efisien.
+
+Berdasarkan analisis komprehensif, 1DCNN muncul sebagai arsitektur optimal untuk implementasi edge, menawarkan keseimbangan terbaik antara akurasi (89,56\%), efisiensi komputasi (latency 17,06 ms), dan ukuran model (0,18 MB). Model ini memungkinkan pengenalan aktivitas yang akurat dan responsif sambil mempertimbangkan batasan sumber daya pada perangkat embedded.
+
+
+
+\subsubsection{Analisis Komparatif ESP32 dan ESP32-S3}
+Perbandingan kinerja antara ESP32 dan ESP32-S3 menunjukkan peningkatan yang substansial pada generasi hardware yang lebih baru.
+
+\begin{table}[h!]
+\centering
+\begin{tabular}{|l|c|c|c|c|}
+\hline
+\multirow{2}{*}{\textbf{Model}} & \multicolumn{2}{c|}{\textbf{ESP32}} & \multicolumn{2}{c|}{\textbf{ESP32-S3}} \\
+\cline{2-5}
+& \textbf{Latency (ms)} & \textbf{Throughput (inf/s)} & \textbf{Latency (ms)} & \textbf{Throughput (inf/s)} \\
+\hline
+Deep & 61,16 & 16,35 & 8,90 & 112,39 \\
+Shallow & 44,04 & 22,71 & 6,05 & 165,34 \\
+GRU & 4.197,67 & 0,24 & 580,68 & 1,72 \\
+1DCNN & 118,13 & 8,47 & 17,06 & 58,62 \\
+LSTM-CNN & 9.816,47 & 0,10 & 1.406,78 & 0,71 \\
+\hline
+\end{tabular}
+\caption{Perbandingan Kinerja antara ESP32 dan ESP32-S3}
+\label{tab:esp32_vs_esp32s3_performance}
+\end{table}
+
+ESP32-S3 mencapai pengurangan latency sekitar 85-86\% dibandingkan ESP32 untuk semua model yang diuji. Peningkatan throughput bahkan lebih mengesankan, dengan peningkatan berkisar antara 587\% hingga 628\%. Konsistensi peningkatan ini menunjukkan bahwa arsitektur ESP32-S3 memberikan manfaat yang merata untuk berbagai jenis model.
+
+\begin{table}[h!]
+\centering
+\begin{tabular}{|l|c|c|}
+\hline
+\textbf{Model} & \textbf{Peningkatan Latency (\%)} & \textbf{Peningkatan Throughput (\%)} \\
+\hline
+Deep & 85,45\% & 587,40\% \\
+Shallow & 86,26\% & 628,05\% \\
+GRU & 86,17\% & 616,67\% \\
+1DCNN & 85,56\% & 592,09\% \\
+LSTM-CNN & 85,67\% & 610,00\% \\
+\hline
+\end{tabular}
+\caption{Persentase Peningkatan Kinerja dari ESP32 ke ESP32-S3}
+\label{tab:esp32_vs_esp32s3_improvement}
+\end{table}
+
+\subsubsection{Dampak Teknologi SIMD pada ESP32-S3}
+Implementasi SIMD (Single Instruction, Multiple Data) pada ESP32-S3 memberikan kontribusi signifikan terhadap peningkatan kinerja dalam tugas HAR. Peningkatan throughput rata-rata mencapai 606,84\%, dengan model Shallow mencatat peningkatan tertinggi sebesar 628,05% dan model Deep mencatat peningkatan terendah sebesar 587,40\%.
+
+Efektivitas SIMD terlihat jelas dalam beberapa aspek:
+1. Peningkatan kinerja yang konsisten di seluruh model, menunjukkan optimasi yang efektif untuk berbagai arsitektur
+2. Model dengan operasi matriks sederhana seperti Shallow mendapatkan manfaat optimal dari paralelisasi SIMD
+3. Model kompleks seperti GRU dan LSTM-CNN juga menunjukkan peningkatan substantial, mengindikasikan kemampuan SIMD dalam menangani operasi yang lebih rumit
+
+\subsubsection{Implikasi untuk Implementasi Edge Computing}
+Peningkatan kinerja yang signifikan pada ESP32-S3 membuka peluang baru untuk implementasi edge computing dalam aplikasi HAR. Pengurangan latency yang drastis memungkinkan respons real-time yang lebih baik, sementara peningkatan throughput memungkinkan pemrosesan data yang lebih intensif. Kemampuan ini sangat berharga untuk aplikasi yang membutuhkan pengenalan aktivitas yang cepat dan akurat pada perangkat edge.
+
+\section{Decision Making dengan AHP}
+\subsection{Proses AHP}
+\subsubsection{Kriteria dan Bobot}
+Analisis Hirarki Proses (AHP) digunakan untuk mengevaluasi dan membandingkan model-model \f{Human Activity Recognition} (HAR) yang dioptimasi pada perangkat \f{edge} ESP32 dan ESP32-S3. Kriteria yang dipertimbangkan beserta bobotnya adalah:
+\begin{itemize}
+\item Akurasi: 0,2000
+\item Ukuran model: 0,4000 
+\item \f{Throughput}: 0,4000
+\end{itemize}
+
+\noindent\textbf{Rasio Konsistensi:} 0,0000
+
+\subsubsection{Batasan Kriteria}
+Batasan-batasan (\f{hard limits}) yang diterapkan dalam analisis:
+\begin{itemize}
+\item Akurasi minimum: 85\%
+\item Ukuran model maksimum: 0,25 MB
+\item \f{Throughput} minimum: 10,0 inferensi/detik
+\end{itemize}
+
+Penerapan batasan tersebut didasarkan pada:
+\begin{itemize}
+\item \textbf{Akurasi minimum 85\%}: Untuk memastikan tingkat keandalan yang cukup untuk aplikasi HAR praktis.
+\item \textbf{Ukuran model maksimum 0,25 MB}: Untuk memastikan model dapat dimuat ke dalam memori terbatas perangkat \f{edge}.
+\item \textbf{Throughput minimum 10,0 inferensi/detik}: Untuk memastikan model dapat melakukan inferensi dengan cepat, memungkinkan respons \f{real-time}.
+\end{itemize}
+
+\subsection{Analisis Computational Cost}
+Implementasi model HAR pada ESP32 dan ESP32-S3 menunjukkan pengaruh computational cost yang signifikan terhadap performa sistem. Hal ini terlihat dari perbedaan latency dan throughput yang dihasilkan:
+
+\begin{itemize}
+\item Model kompleks seperti GRU dan LSTM-CNN membutuhkan komputasi yang lebih intensif, terlihat dari latency yang tinggi (580,68 ms dan 1.406,78 ms pada ESP32-S3)
+\item Model Shallow memiliki kebutuhan komputasi paling rendah, ditunjukkan dengan latency terendah (6,05 ms pada ESP32-S3)
+\item 1DCNN mencapai keseimbangan optimal dengan latency moderat (17,06 ms pada ESP32-S3) sambil mempertahankan akurasi yang tinggi
+\end{itemize}
+
+Fitur SIMD pada ESP32-S3 membantu mengurangi computational cost secara signifikan, terutama untuk operasi matriks dan vektor yang umum dalam model neural network. Hal ini dibuktikan dengan peningkatan throughput hingga 592,09\% dibandingkan ESP32 standar untuk model 1DCNN.
+
+\subsection{Hasil Analisis AHP}
+\subsubsection{Evaluasi Model pada ESP32}
+
+\begin{table}[h!]
+\footnotesize
+\centering
+\caption{Hasil Analisis Model HAR pada ESP32}
+\label{tab:ahp-results-esp32}
+\begin{tabular}{|l|c|c|c|c|c|}
+\hline
+\textbf{Model} & \textbf{Akurasi (\%)} & \textbf{Ukuran (MB)} & \textbf{Throughput} & \textbf{Memenuhi Kriteria} & \textbf{AHP} \\
+\hline
+Shallow\_PQ & 80,92 & 0,01 & 22,71 & Tidak & 0,760984 \\
+Deep\_PQ & 89,42 & 0,21 & 16,35 & Tidak & 0,347986 \\
+1DCNN\_PQ & 89,56 & 0,18 & 8,47 & Tidak & 0,288431 \\
+LSTM-CNN\_PQ & 83,87 & 0,07 & 0,10 & Tidak & 0,243784 \\
+GRU\_PQ & 90,26 & 0,15 & 0,24 & Tidak & 0,228587 \\
+\hline
+\end{tabular}
+\end{table}
+
+\begin{table}[h!]
+\footnotesize
+\centering
+\caption{Hasil Analisis Model HAR pada ESP32-S3}
+\label{tab:ahp-results-esp32s3}
+\begin{tabular}{|l|c|c|c|c|c|}
+\hline
+\textbf{Model} & \textbf{Akurasi (\%)} & \textbf{Ukuran (MB)} & \textbf{Throughput} & \textbf{Memenuhi Kriteria} & \textbf{AHP} \\
+\hline
+1DCNN\_PQ & 89,56 & 0,18 & 58,62 & Ya & 0,620671 \\
+Deep\_PQ & 89,42 & 0,21 & 112,39 & Ya & 0,617186 \\
+Shallow\_PQ & 80,92 & 0,01 & 165,34 & Tidak & - \\
+LSTM-CNN\_PQ & 83,87 & 0,07 & 0,71 & Tidak & - \\
+GRU\_PQ & 90,26 & 0,15 & 1,72 & Tidak & - \\
+\hline
+\end{tabular}
+\end{table}
+
+\subsubsection{Rekomendasi Model Optimal}
+Untuk ESP32, tidak ada model yang memenuhi semua kriteria yang ditetapkan. Namun, Deep\_PQ dapat dipertimbangkan sebagai pilihan terbaik dengan pertimbangan:
+\begin{itemize}
+\item Akurasi mencapai 89,42\% (di atas batas minimum 85\%)
+\item \f{Throughput} mencapai 16,35 inferensi/detik (memenuhi batas minimum)
+\item Ukuran model 0,21 MB (sedikit di atas batas, namun masih dalam batas toleransi)
+\end{itemize}
+
+Untuk ESP32-S3, dua model memenuhi semua kriteria dengan 1DCNN\_PQ sebagai pilihan optimal berdasarkan:
+\begin{itemize}
+\item Akurasi yang tinggi (89,56\%)
+\item Ukuran model yang efisien (0,18 MB)
+\item \f{Throughput} yang baik (58,62 inferensi/detik)
+\end{itemize}
+
+\subsubsection{Trade-off Consideration}
+Perbedaan hasil antara ESP32 dan ESP32-S3 menunjukkan dampak signifikan dari arsitektur SIMD pada ESP32-S3, yang memungkinkan peningkatan \f{throughput} yang substansial untuk model-model tertentu, terutama 1DCNN\_PQ dan Deep\_PQ. Pemilihan akhir harus mempertimbangkan:
+\begin{itemize}
+\item Untuk ESP32: Kemungkinan pelonggaran batasan \f{throughput} jika menggunakan Deep\_PQ
+\item Untuk ESP32-S3: Pilihan antara 1DCNN\_PQ dan Deep\_PQ dapat disesuaikan dengan kebutuhan spesifik aplikasi, mengingat keduanya memiliki kinerja yang sangat baik
+\end{itemize}
+
+
+%----------------------%
+\section{Diskusi}
+\subsection{Implikasi Hasil Penelitian}
+\subsubsection{Dampak Optimasi pada Perangkat Edge}
+Hasil optimasi model HAR pada perangkat edge menunjukkan beberapa implikasi penting:
+
+\begin{enumerate}
+    \item Teknik pruning dan kuantisasi berhasil mengurangi ukuran model hingga 0,18 MB (1DCNN) dan 0,15 MB (GRU) tanpa menurunkan akurasi secara signifikan
+    \item Optimasi model menghasilkan peningkatan throughput yang substansial, khususnya pada ESP32-S3 dengan fitur SIMD (hingga 112,39 inferensi/detik)
+    \item Latency inferensi dapat diturunkan hingga 17,06 ms (1DCNN pada ESP32-S3), memungkinkan implementasi real-time
+\end{enumerate}
+
+\subsubsection{Evaluasi Trade-off Optimasi}
+Proses optimasi menghasilkan trade-off antara tiga metrik utama:
+
+\begin{enumerate}
+    \item Ukuran dan Akurasi Model
+    \begin{itemize}
+        \item Optimasi berhasil mempertahankan akurasi di atas 89\% untuk model 1DCNN dan Deep dengan ukuran di bawah 0,2 MB
+        \item Reduksi ukuran model yang lebih agresif (seperti pada Shallow, 0,01 MB) mengakibatkan penurunan akurasi hingga 80,92\%
+    \end{itemize}
+    
+    \item Kecepatan dan Kompleksitas Model
+    \begin{itemize}
+        \item Model sederhana yang dioptimasi (Shallow) mencapai throughput tertinggi (165,34 inf/s)
+        \item Model kompleks (GRU, LSTM-CNN) tetap memiliki latency tinggi meskipun telah dioptimasi
+        \item 1DCNN mencapai keseimbangan optimal dengan throughput 58,62 inf/s pada ESP32-S3
+    \end{itemize}
+    
+    \item Perangkat dan Performa
+    \begin{itemize}
+        \item Fitur SIMD pada ESP32-S3 meningkatkan efektivitas optimasi, terutama untuk model 1DCNN dan Deep
+        \item Optimasi memberikan dampak berbeda pada tiap arsitektur perangkat, menunjukkan pentingnya pertimbangan hardware dalam proses optimasi
+    \end{itemize}
+\end{enumerate}
+
+Hasil evaluasi menunjukkan bahwa optimasi model harus mempertimbangkan karakteristik perangkat target dan kebutuhan aplikasi. Model 1DCNN yang dioptimasi memberikan keseimbangan terbaik untuk implementasi HAR pada perangkat edge, dengan kombinasi optimal antara ukuran model, akurasi, dan kecepatan inferensi.
+
+\subsection{Keterbatasan dan Tantangan}
+\subsubsection{Keterbatasan Metodologi}
+Penelitian optimasi model HAR ini memiliki beberapa keterbatasan:
+
+\begin{enumerate}
+    \item Eksplorasi Teknik Optimasi
+    \begin{itemize}
+        \item Penelitian terbatas pada teknik pruning dan kuantisasi
+        \item Teknik optimasi lanjutan seperti knowledge distillation dan neural architecture search belum dieksplorasi
+        \item Parameter optimasi belum sepenuhnya dieksplorasi untuk setiap arsitektur model
+    \end{itemize}
+
+    \item Pengujian Hardware
+    \begin{itemize}
+        \item Evaluasi terbatas pada ESP32 dan ESP32-S3
+        \item Belum mencakup variasi perangkat edge lain dengan karakteristik berbeda
+        \item Pengujian dilakukan dalam lingkungan terkontrol, belum mempertimbangkan variasi kondisi operasional
+    \end{itemize}
+
+    \item Validasi Dataset
+    \begin{itemize}
+        \item Dataset WISDM yang digunakan memiliki variasi aktivitas terbatas
+        \item Belum ada validasi silang dengan dataset HAR lainnya
+        \item Evaluasi performa optimasi terbatas pada skenario dataset tunggal
+    \end{itemize}
+\end{enumerate}
+
+\subsubsection{Tantangan Teknis}
+Implementasi model HAR teroptimasi menghadapi beberapa tantangan teknis:
+
+\begin{enumerate}
+    \item Batasan Hardware
+    \begin{itemize}
+        \item Memori yang sangat terbatas mempengaruhi fleksibilitas implementasi model
+        \item Variasi performa antar perangkat membutuhkan strategi optimasi yang berbeda
+        \item Konsumsi daya menjadi pertimbangan kritis dalam optimasi
+    \end{itemize}
+
+    \item Kualitas Model
+    \begin{itemize}
+        \item Trade-off antara tingkat kuantisasi dan akurasi model
+        \item Konsistensi performa model teroptimasi dalam kondisi operasional berbeda
+        \item Kebutuhan fine-tuning pasca optimasi untuk mempertahankan akurasi
+    \end{itemize}
+
+    \item Implementasi Sistem
+    \begin{itemize}
+        \item Kompleksitas dalam mengintegrasikan model teroptimasi dengan sistem embedded
+        \item Mekanisme pembaruan model yang efisien pada perangkat terpasang
+        \item Optimasi pipeline preprocessing untuk data sensor secara real-time
+    \end{itemize}
+\end{enumerate}
+
+\subsection{Rekomendasi Implementasi}
+\subsubsection{Strategi Optimasi Model}
+Berdasarkan hasil penelitian, berikut strategi optimasi yang direkomendasikan:
+
+\begin{enumerate}
+   \item Pemilihan Model dan Hardware
+   \begin{itemize}
+       \item Gunakan model 1DCNN teroptimasi pada ESP32-S3 untuk memanfaatkan fitur SIMD
+       \item Terapkan kuantisasi 8-bit untuk efisiensi memori dengan minimal degradasi akurasi
+       \item Manfaatkan overlap windowing untuk meningkatkan smoothness inferensi
+   \end{itemize}
+
+   \item Optimasi Runtime
+   \begin{itemize}
+       \item Implementasikan kuantisasi dinamis berdasarkan kebutuhan akurasi
+       \item Terapkan caching hasil inferensi untuk mengurangi komputasi redundan
+       \item Gunakan operasi fixed-point untuk perhitungan pada perangkat dengan kemampuan floating-point terbatas
+   \end{itemize}
+
+   \item Manajemen Sumber Daya
+   \begin{itemize}
+       \item Sesuaikan frekuensi inferensi berdasarkan tingkat aktivitas
+       \item Terapkan kompresi data sensor untuk efisiensi memori
+       \item Implementasikan skema power management berdasarkan beban komputasi
+   \end{itemize}
+\end{enumerate}
+
+\subsubsection{Optimasi Performa}
+Untuk memaksimalkan performa model teroptimasi:
+
+\begin{enumerate}
+   \item Kompilasi dan Deployment
+   \begin{itemize}
+       \item Gunakan flag kompilasi spesifik arsitektur ESP32-S3
+       \item Optimalkan memory alignment untuk operasi SIMD
+       \item Implementasikan error handling untuk kasus kegagalan inferensi
+   \end{itemize}
+
+   \item Pipeline Preprocessing
+   \begin{itemize}
+       \item Terapkan filter low-pass sederhana untuk reduksi noise
+       \item Implementasikan normalisasi data sensor secara efisien
+       \item Optimasi operasi window sliding untuk minimasi overhead
+   \end{itemize}
+
+   \item Monitoring dan Maintenance
+   \begin{itemize}
+       \item Implementasikan mekanisme logging performa model
+       \item Sediakan interface untuk kalibrasi dan fine-tuning
+       \item Rancang prosedur update model yang efisien
+   \end{itemize}
+\end{enumerate}
+
+Implementasi rekomendasi ini memungkinkan pengembangan sistem HAR yang efisien pada perangkat edge dengan memaksimalkan manfaat optimasi model yang telah dilakukan.
+
+
+\subsection{Evaluasi Sistem Rekomendasi Aktivitas dan Estimasi Ekspenditur Kalori}
+\subsubsection{Hasil Optimasi Model}
+Setelah implementasi optimasi pada model 1DCNN, sistem menunjukkan  performa yang baik:
+
+\begin{itemize}
+   \item Akurasi model meningkat menjadi 89,54\%
+   \item Mean Absolute Error (MAE) menurun menjadi 0,00 kalori 
+   \item Root Mean Squared Error (RMSE) mencapai 0,01 kalori
+\end{itemize}
+
+\subsubsection{Perbandingan Estimasi Kalori}
+\begin{table}[h!]
+\centering
+\caption{Perbandingan Total Kalori Setelah Optimasi}
+\label{tab:total_calorie_comparison}
+\begin{tabular}{|l|r|r|r|}
+\hline
+& \textbf{Kalori Aktual (kkal)} & \textbf{Kalori Prediksi (kkal)} & \textbf{Error (\%)} \\
+\hline
+Total & 692,19 & 691,29 & -0,13 \\
+\hline
+\end{tabular}
+\end{table}
+
+\subsubsection{Analisis Peningkatan Performa}
+Optimasi model memberikan beberapa dampak signifikan:
+
+\begin{enumerate}
+   \item Akurasi Klasifikasi
+   \begin{itemize}
+       \item Peningkatan akurasi sebesar 68,61\% dari implementasi sebelumnya
+       \item Klasifikasi aktivitas yang lebih presisi memungkinkan estimasi MET yang lebih akurat
+   \end{itemize}
+
+   \item Estimasi Kalori
+   \begin{itemize}
+       \item Error estimasi menurun dari -12,16\% menjadi -0,13\%
+       \item Selisih absolut berkurang dari 84,19 kkal menjadi 0,90 kkal
+   \end{itemize}
+
+   \item Konsistensi Prediksi
+   \begin{itemize}
+       \item RMSE yang sangat rendah (0,01) menunjukkan konsistensi prediksi
+       \item MAE mendekati nol mengindikasikan minimnya bias sistematis
+   \end{itemize}
+\end{enumerate}
+
+Hasil ini menunjukkan bahwa optimasi model berhasil meningkatkan akurasi sistem secara keseluruhan, memberikan estimasi kalori yang jauh lebih presisi dibandingkan implementasi sebelumnya.
+
+\section{Peragaaan Kerja Sistem}
+\begin{figure}
+   \centering
+   \includegraphics[width=0.36\textwidth]{assets/pics/peragaan1.png}
+   \captionof{figure}{Peragaan penggunaan alat yang dipasang pada lengan.}
+   \label{fig:peragaan satu}
+\end{figure}
+Alat dipasang pada lengan menggunakan band elastis yang dapat disesuaikan. Penempatan sensor accelerometer pada bagian atas lengan memungkinkan pendeteksian gerakan lengan secara optimal dengan meminimalkan noise dari gerakan bagian tubuh lainnya.
+
+\begin{figure}
+   \centering
+    \includegraphics[width=0.36\textwidth]{assets/pics/peragaan2.png}
+   \captionof{figure}{Peragaan alat ketika lengan bergerak.}
+   \label{fig:peragaan dua}
+\end{figure}
+Demonstrasi gerakan lengan menunjukkan fleksibilitas perangkat saat digunakan. Penempatan dan fiksasi alat tetap stabil meskipun pengguna melakukan berbagai aktivitas fisik, memastikan konsistensi pengambilan data accelerometer.
+
+\begin{figure}
+   \centering
+   \includegraphics[width=0.72\textwidth]{assets/pics/peragaan3.png}
+   \captionof{figure}{Inferensi data yang sudah diambil dengan hasilnya ditunjukkan pada terminal.}
+   \label{fig:peragaan tiga}
+\end{figure}
+Terminal menampilkan hasil inferensi secara real-time dari data accelerometer yang diproses. Model yang telah dioptimasi mampu mengklasifikasikan aktivitas dengan latency rendah, menunjukkan kinerja sistem yang efisien pada perangkat edge.

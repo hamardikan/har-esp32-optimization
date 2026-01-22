@@ -1,0 +1,666 @@
+\chapter{\babTiga}
+\label{bab:3}
+
+\section{Desain Penelitian}
+Penelitian ini dilaksanakan dengan pendekatan sistematis untuk mengoptimasi dan mengimplementasikan model Human Activity Recognition (HAR) pada perangkat edge. Gambar \ref{fig:alur_penelitian} menunjukkan alur keseluruhan penelitian.
+
+\begin{figure}[h!]
+    \centering
+    \includegraphics[width=0.9\textwidth]{assets/pics/diagram_alur_penelitian.png}
+    \caption{Alur Penelitian HAR untuk Edge Devices}
+    \label{fig:alur_penelitian}
+\end{figure}
+
+\subsection{Alur Utama Penelitian}
+Penelitian dibagi menjadi empat tahap utama seperti yang ditunjukkan pada Gambar \ref{fig:alir_utama}:
+\begin{enumerate}
+    \item Data Processing: Pemrosesan dataset WISDM untuk persiapan training
+    \item Model Training \& Optimization: Pelatihan dan optimasi model secara offline
+    \item Edge Deployment: Implementasi model pada ESP32 dan ESP32-S3
+    \item Analysis \& Comparison: Evaluasi performa dan pengambilan keputusan
+\end{enumerate}
+
+\begin{figure}[h!]
+    \centering
+    \includegraphics[width=1\textwidth]{assets/pics/diagram-alir-utama.png}
+    \caption{Diagram Alir Utama Penelitian}
+    \label{fig:alir_utama}
+\end{figure}
+
+\section{Pra-premrosesan Data dan Training Model}
+Pada bagaian ini membahas pra-premosresan data dan pelatihan model yang dijelaskan lebih detail oleh figur dibawah ini.
+
+\begin{figure}[h!]
+    \centering
+    \includegraphics[width=0.9\textwidth]{assets/pics/diagram-preprocessing-training.png}
+    \caption{Alur Preprocessing dan Training Model}
+    \label{fig:preprocessing}
+\end{figure}
+
+\subsection{Preprocessing Data}
+Tahap preprocessing data dilakukan untuk mempersiapkan dataset WISDM agar dapat digunakan dalam pelatihan model. Gambar \ref{fig:preprocessing} menunjukkan alur preprocessing data.
+
+Tahap \f{preprocessing} untuk data sensor gyroscope dan accelerometer (6-axis) yang sudah dilabel meliputi: Segmentasi data menggunakan metode \f{sliding window} dengan \f{overlap} 50\%.
+
+
+Parameter seperti ukuran \f{window} dipilih berdasarkan studi sebelumnya pada WISDM \cite{kwapisz2011wisdm}, dengan penyesuaian untuk karakteristik sensor BM160 dan kemampuan komputasi ESP32-S3. Penggunaan \f{overlap} sebesar 50\% memungkinkan peningkatan jumlah sampel data tanpa kehilangan informasi temporal yang signifikan.
+Proses ini menghasilkan \f{dataset} tersegmentasi yang siap untuk pelatihan dan evaluasi model HAR. Karena data sudah dilabel sebelumnya, tidak diperlukan proses pelabelan tambahan pada tahap \f{preprocessing}. Penggunaan format dan metode \f{preprocessing} yang serupa dengan \f{dataset} referensi memungkinkan validasi silang dan perbandingan kinerja dengan model yang ada, sambil mempertimbangkan batasan dan karakteristik khusus dari implementasi pada perangkat \f{edge}.
+Pendekatan \f{supervised learning} ini memungkinkan model untuk belajar langsung dari data berlabel, yang dapat meningkatkan akurasi dan efisiensi dalam proses pelatihan. Penggunaan ESP32-S3 untuk proses inferensi menunjukkan fokus pada implementasi \f{edge computing}, yang dapat memberikan keuntungan seperti latency rendah dan privasi data yang lebih baik dalam aplikasi HAR.
+
+\subsection{Training Model}
+
+Pada subseksi ini akan dibahas algoritma pelatiham model yang digunakan dalam penelitian ini mulai dari \f{Shallow Network, Deep Network,} , CNN (1D), RNN(GRU), dan LSTM-CNN. 
+
+\subsubsection{Shallow Network}
+
+\begin{algorithm}
+\caption{Shallow Network untuk Human Activity Recognition}
+\begin{algorithmic}[1]
+\State \textbf{Input:} Dataset $\mathbf{D} = {(\mathbf{x}i, y_i)}{i=1}^n$, Jumlah neuron hidden layer $h$, Learning rate $\eta$, Jumlah epoch $E$
+\State \textbf{Output:} Model Shallow Network $\mathbf{W}^{(1)}, \mathbf{W}^{(2)}, \mathbf{b}^{(1)}, \mathbf{b}^{(2)}$
+\State \textbf{Begin}
+\State Inisialisasi $\mathbf{W}^{(1)}, \mathbf{W}^{(2)}, \mathbf{b}^{(1)}, \mathbf{b}^{(2)}$ secara acak
+\For{epoch $= 1$ to $E$}
+\For{$i = 1$ to $n$}
+\State // Feedforward
+\State $\mathbf{z}^{(1)} \gets \mathbf{W}^{(1)}\mathbf{x}_i + \mathbf{b}^{(1)}$
+\State $\mathbf{a}^{(1)} \gets \sigma(\mathbf{z}^{(1)})$
+\State $\mathbf{z}^{(2)} \gets \mathbf{W}^{(2)}\mathbf{a}^{(1)} + \mathbf{b}^{(2)}$
+\State $\hat{y}_i \gets \text{softmax}(\mathbf{z}^{(2)})$
+\State // Backpropagation
+\State $\boldsymbol{\delta}^{(2)} \gets \hat{y}_i - y_i$
+\State $\boldsymbol{\delta}^{(1)} \gets (\mathbf{W}^{(2)})^T\boldsymbol{\delta}^{(2)} \odot \sigma'(\mathbf{z}^{(1)})$
+\State $\mathbf{W}^{(2)} \gets \mathbf{W}^{(2)} - \eta \boldsymbol{\delta}^{(2)}(\mathbf{a}^{(1)})^T$
+\State $\mathbf{W}^{(1)} \gets \mathbf{W}^{(1)} - \eta \boldsymbol{\delta}^{(1)}\mathbf{x}_i^T$
+\State $\mathbf{b}^{(2)} \gets \mathbf{b}^{(2)} - \eta \boldsymbol{\delta}^{(2)}$
+\State $\mathbf{b}^{(1)} \gets \mathbf{b}^{(1)} - \eta \boldsymbol{\delta}^{(1)}$
+\EndFor
+\EndFor
+\State \textbf{Return} $\mathbf{W}^{(1)}, \mathbf{W}^{(2)}, \mathbf{b}^{(1)}, \mathbf{b}^{(2)}$
+\State \textbf{End}
+\end{algorithmic}
+\end{algorithm}
+Penjelasan algoritma Shallow Network :
+$\mathbf{D} = {(\mathbf{x}i, y_i)}{i=1}^n$ merepresentasikan dataset dengan $\mathbf{x}_i$ sebagai vektor fitur sensor dan $y_i$ sebagai label aktivitas. Parameter utama meliputi $n$ jumlah sampel, $h$ jumlah neuron hidden layer, $\eta$ learning rate, dan $E$ jumlah epoch.
+Jaringan terdiri dari bobot $\mathbf{W}^{(1)}$, $\mathbf{W}^{(2)}$ dan bias $\mathbf{b}^{(1)}$, $\mathbf{b}^{(2)}$. Input terbobot dinotasikan sebagai $\mathbf{z}^{(1)}$, $\mathbf{z}^{(2)}$ dengan $\mathbf{a}^{(1)}$ sebagai aktivasi hidden layer.
+Fungsi aktivasi non-linear dinotasikan $\sigma(\cdot)$ dengan turunannya $\sigma'(\cdot)$. Output jaringan berupa probabilitas $\hat{y}_i$ dari fungsi softmax. Gradien error pada tiap layer dinotasikan $\boldsymbol{\delta}^{(1)}$, $\boldsymbol{\delta}^{(2)}$.
+Algoritma terdiri dari dua fase: feedforward untuk menghasilkan prediksi dan backpropagation untuk memperbarui bobot serta bias berdasarkan error prediksi.
+
+\subsubsection{Deep Network}
+
+\begin{algorithm}
+\caption{Deep Network untuk Human Activity Recognition}
+\begin{algorithmic}[1]
+\State \textbf{Input:} Dataset $\mathbf{D} = {(\mathbf{x}i, y_i)}{i=1}^n$, Jumlah layer $L$, Jumlah neuron per layer ${N_1, ..., N_L}$, Learning rate $\eta$, Jumlah epoch $E$
+\State \textbf{Output:} Model Deep ${\mathbf{W}_l, \mathbf{b}l}{l=1}^L$
+\State \textbf{Begin}
+\State Inisialisasi ${\mathbf{W}_l, \mathbf{b}l}{l=1}^L$ secara acak
+\For{epoch $= 1$ to $E$}
+\For{setiap batch $\mathbf{X}_b, \mathbf{y}_b$ dalam $\mathbf{D}$}
+\State \textbf{Feedforward:}
+\State $\mathbf{a}_0 \gets \mathbf{X}_b$
+\For{$l = 1$ to $L$}
+\State $\mathbf{z}_l \gets \mathbf{W}l\mathbf{a}{l-1} + \mathbf{b}_l$
+\State $\mathbf{a}_l \gets \sigma(\mathbf{z}_l)$
+\EndFor
+\State $\hat{\mathbf{y}} \gets \mathbf{a}L$
+\State \textbf{Backpropagation:}
+\State Hitung gradien $\nabla{\hat{\mathbf{y}}}J$ berdasarkan fungsi \f{loss} $J$
+\For{$l = L$ to $1$}
+\State $\boldsymbol{\delta}l \gets \nabla{\mathbf{a}_l}J \odot \sigma'(\mathbf{z}l)$
+\State $\nabla{\mathbf{W}l}J \gets \boldsymbol{\delta}l\mathbf{a}{l-1}^T$
+\State $\nabla{\mathbf{b}l}J \gets \boldsymbol{\delta}l$
+\State $\nabla{\mathbf{a}{l-1}}J \gets \mathbf{W}_l^T\boldsymbol{\delta}_l$
+\EndFor
+\State \textbf{Update Parameter:}
+\For{$l = 1$ to $L$}
+\State $\mathbf{W}_l \gets \mathbf{W}l - \eta\nabla{\mathbf{W}_l}J$
+\State $\mathbf{b}_l \gets \mathbf{b}l - \eta\nabla{\mathbf{b}_l}J$
+\EndFor
+\EndFor
+\EndFor
+\State \textbf{Return} ${\mathbf{W}_l, \mathbf{b}l}{l=1}^L$
+\State \textbf{End}
+\end{algorithmic}
+\end{algorithm}
+
+Penjelasan algoritma Deep Network :
+$\mathbf{D} = {(\mathbf{x}i, y_i)}{i=1}^n$ merepresentasikan dataset dengan $\mathbf{x}_i$ sebagai vektor fitur sensor dan $y_i$ sebagai label aktivitas. Parameter utama meliputi $n$ jumlah sampel, $L$ jumlah total layer, $N_l$ jumlah neuron layer ke-$l$, $\eta$ learning rate, dan $E$ jumlah epoch.
+Jaringan terdiri dari bobot $\mathbf{W}_l$ dan bias $\mathbf{b}_l$ untuk setiap layer ke-$l$. Batch input dan label dinotasikan sebagai $\mathbf{X}_b$ dan $\mathbf{y}_b$. Aktivasi layer ke-$l$ dinotasikan $\mathbf{a}_l$ dengan input terbobot $\mathbf{z}_l$.
+Fungsi aktivasi non-linear dinotasikan $\sigma(\cdot)$ dengan turunannya $\sigma'(\cdot)$. Output jaringan berupa prediksi $\hat{\mathbf{y}}$. Loss function dinotasikan $J$ dengan $\nabla$ sebagai operator gradien dan $\odot$ untuk Hadamard product.
+Proses terdiri dari feedforward untuk propagasi input $\mathbf{X}_b$ melalui transformasi linear ($\mathbf{W}l\mathbf{a}{l-1} + \mathbf{b}_l$) dan aktivasi non-linear $\sigma(\cdot)$, dilanjutkan backpropagation untuk memperbarui parameter menggunakan gradien loss. Proses diulang per batch selama $E$ epoch untuk optimasi Human Activity Recognition.
+
+\subsubsection{RNN - Gated Recurrent Unit}
+
+\begin{algorithm}
+\caption{Gated Recurrent Unit (GRU) untuk Human Activity Recognition}
+\begin{algorithmic}[1]
+\State \textbf{Input:} Sequence data $\mathbf{X} = {\mathbf{x}_1, \mathbf{x}_2, ..., \mathbf{x}_T}$, Hidden size $h$
+\State \textbf{Output:} Prediksi aktivitas $\hat{y}$
+\State \textbf{Begin}
+\State Inisialisasi $\mathbf{W}_z, \mathbf{W}_r, \mathbf{W}_h, \mathbf{U}_z, \mathbf{U}_r, \mathbf{U}_h, \mathbf{b}_z, \mathbf{b}_r, \mathbf{b}_h$
+\State $\mathbf{h}_0 \gets \mathbf{0}$
+\For{$t = 1$ to $T$}
+\State $\mathbf{z}_t \gets \sigma(\mathbf{W}_z\mathbf{x}_t + \mathbf{U}z\mathbf{h}{t-1} + \mathbf{b}_z)$
+\State $\mathbf{r}_t \gets \sigma(\mathbf{W}_r\mathbf{x}_t + \mathbf{U}r\mathbf{h}{t-1} + \mathbf{b}_r)$
+\State $\tilde{\mathbf{h}}_t \gets \tanh(\mathbf{W}_h\mathbf{x}_t + \mathbf{U}_h(\mathbf{r}t \odot \mathbf{h}{t-1}) + \mathbf{b}_h)$
+\State $\mathbf{h}_t \gets (1 - \mathbf{z}t) \odot \mathbf{h}{t-1} + \mathbf{z}_t \odot \tilde{\mathbf{h}}_t$
+\EndFor
+\State $\hat{y} \gets \text{softmax}(\mathbf{W}_y\mathbf{h}_T + \mathbf{b}_y)$
+\State \textbf{Return} $\hat{y}$
+\State \textbf{End}
+\end{algorithmic}
+\end{algorithm}
+
+Penjelasan algoritma GRU :
+$\mathbf{X}$ merepresentasikan \f{sequence} data input dari sensor \f{gyroscope} dan \f{accelerometer}. $T$ adalah panjang \f{sequence}, dan $h$ menunjukkan dimensi \f{hidden state}. $\mathbf{W}_z$, $\mathbf{W}_r$, dan $\mathbf{W}_h$ masing-masing merupakan matriks bobot untuk input, sedangkan $\mathbf{U}_z$, $\mathbf{U}_r$, dan $\mathbf{U}_h$ adalah matriks bobot untuk \f{hidden state} sebelumnya. $\mathbf{b}_z$, $\mathbf{b}_r$, dan $\mathbf{b}_h$ menggambarkan vektor bias. $\mathbf{z}_t$ dan $\mathbf{r}_t$ masing-masing merepresentasikan \f{update gate} dan \f{reset gate} pada waktu $t$. $\tilde{\mathbf{h}}_t$ adalah kandidat \f{hidden state} pada waktu $t$, sementara $\mathbf{h}_t$ menunjukkan \f{hidden state} pada waktu $t$. $\hat{y}$ merupakan prediksi aktivitas. $\sigma$ mewakili fungsi aktivasi sigmoid, dan $\odot$ menggambarkan operasi perkalian elemen-wise (Hadamard product).
+
+\subsubsection{1D-CNN}
+
+\begin{algorithm}
+\caption{1D Convolutional Neural Network untuk Human Activity Recognition}
+\begin{algorithmic}[1]
+\State \textbf{Input:} Sequence data $\mathbf{X} \in \mathbb{R}^{T \times C}$, Jumlah filter $F$, Ukuran kernel $K$
+\State \textbf{Output:} Prediksi aktivitas $\hat{y}$
+\State \textbf{Begin}
+\State Inisialisasi $\mathbf{W}{\text{conv}} \in \mathbb{R}^{F \times K \times C}, \mathbf{b}{\text{conv}} \in \mathbb{R}^F$
+\State Inisialisasi $\mathbf{W}{\text{fc}}, \mathbf{b}{\text{fc}}$ untuk \f{fully connected layer}
+\State $\mathbf{Z} \gets \text{Conv1D}(\mathbf{X}, \mathbf{W}{\text{conv}}, \mathbf{b}{\text{conv}})$
+\State $\mathbf{A} \gets \text{ReLU}(\mathbf{Z})$
+\State $\mathbf{P} \gets \text{MaxPooling}(\mathbf{A})$
+\State $\mathbf{F} \gets \text{Flatten}(\mathbf{P})$
+\State $\mathbf{O} \gets \mathbf{W}{\text{fc}}\mathbf{F} + \mathbf{b}{\text{fc}}$
+\State $\hat{y} \gets \text{softmax}(\mathbf{O})$
+\State \textbf{Return} $\hat{y}$
+\State \textbf{End}
+\end{algorithmic}
+\end{algorithm}
+
+Penjelasan algoritma 1DCNN:
+$\mathbf{X}$ adalah \f{sequence} data input dari sensor \f{gyroscope} dan \f{accelerometer}, dengan dimensi $T \times C$, di mana $T$ adalah panjang \f{sequence} dan $C$ adalah jumlah \f{channel} (6 untuk kombinasi \f{gyroscope} dan \f{accelerometer}). $F$ menunjukkan jumlah filter konvolusi, sedangkan $K$ adalah ukuran kernel konvolusi. $\mathbf{W}{\text{conv}}$ merepresentasikan tensor bobot konvolusi, dan $\mathbf{b}{\text{conv}}$ adalah vektor bias konvolusi. $\mathbf{W}{\text{fc}}$ dan $\mathbf{b}{\text{fc}}$ masing-masing merupakan matriks bobot dan vektor bias untuk \f{fully connected layer}. $\mathbf{Z}$ menggambarkan hasil operasi konvolusi, $\mathbf{A}$ adalah hasil aktivasi ReLU, dan $\mathbf{P}$ menunjukkan hasil \f{max pooling}. $\mathbf{F}$ merepresentasikan hasil \f{flattening}. $\mathbf{O}$ adalah output \f{fully connected layer}, dan $\hat{y}$ menunjukkan prediksi aktivitas.
+
+\subsubsection{LSTM-CNN}
+
+\begin{algorithm}
+\caption{LSTM-CNN untuk Human Activity Recognition}
+\begin{algorithmic}[1]
+\State \textbf{Input:} Sequence data $\mathbf{X} \in \mathbb{R}^{T \times C}$, Jumlah filter CNN $F$, Ukuran kernel CNN $K$, Ukuran hidden state LSTM $h$
+\State \textbf{Output:} Prediksi aktivitas $\hat{y}$
+\State \textbf{Begin}
+\State Inisialisasi $\mathbf{W}{\text{conv}}, \mathbf{b}{\text{conv}}$ untuk layer CNN
+\State Inisialisasi $\mathbf{W}{\text{lstm}}, \mathbf{b}{\text{lstm}}$ untuk layer LSTM
+\State Inisialisasi $\mathbf{W}{\text{fc}}, \mathbf{b}{\text{fc}}$ untuk \f{fully connected layer}
+\State $\mathbf{Z} \gets \text{Conv1D}(\mathbf{X}, \mathbf{W}{\text{conv}}, \mathbf{b}{\text{conv}})$
+\State $\mathbf{A} \gets \text{ReLU}(\mathbf{Z})$
+\State $\mathbf{P} \gets \text{MaxPooling}(\mathbf{A})$
+\State $\mathbf{h}_0, \mathbf{c}_0 \gets \mathbf{0}, \mathbf{0}$
+\For{$t = 1$ to $T'$}
+\State $\mathbf{i}_t, \mathbf{f}_t, \mathbf{o}t, \mathbf{g}t \gets \text{LSTMGates}(\mathbf{P}t, \mathbf{h}{t-1}, \mathbf{W}{\text{lstm}}, \mathbf{b}{\text{lstm}})$
+\State $\mathbf{c}_t \gets \mathbf{f}t \odot \mathbf{c}{t-1} + \mathbf{i}_t \odot \mathbf{g}_t$
+\State $\mathbf{h}t \gets \mathbf{o}t \odot \tanh(\mathbf{c}t)$
+\EndFor
+\State $\mathbf{O} \gets \mathbf{W}{\text{fc}}\mathbf{h}{T'} + \mathbf{b}{\text{fc}}$
+\State $\hat{y} \gets \text{softmax}(\mathbf{O})$
+\State \textbf{Return} $\hat{y}$
+\State \textbf{End}
+\end{algorithmic}
+\end{algorithm}
+
+Penjelasan algoritma  LSTM-CNN:
+$\mathbf{X}$ adalah \f{sequence} data input dari sensor \f{gyroscope} dan \f{accelerometer}, dengan dimensi $T \times C$, di mana $T$ adalah panjang \f{sequence} dan $C$ adalah jumlah \f{channel} (6 untuk kombinasi \f{gyroscope} dan \f{accelerometer}). $F$ menunjukkan jumlah filter konvolusi, sedangkan $K$ adalah ukuran kernel konvolusi. $h$ merepresentasikan ukuran \f{hidden state} LSTM. $\mathbf{W}{\text{conv}}$ dan $\mathbf{b}{\text{conv}}$ masing-masing adalah bobot dan bias untuk layer CNN. $\mathbf{W}{\text{lstm}}$ dan $\mathbf{b}{\text{lstm}}$ merupakan bobot dan bias untuk layer LSTM. $\mathbf{W}{\text{fc}}$ dan $\mathbf{b}{\text{fc}}$ menggambarkan bobot dan bias untuk \f{fully connected layer}. $\mathbf{Z}$ adalah hasil operasi konvolusi, $\mathbf{A}$ merupakan hasil aktivasi ReLU, dan $\mathbf{P}$ menunjukkan hasil \f{max pooling} yang menjadi input ke LSTM. $T'$ mewakili panjang \f{sequence} setelah \f{max pooling}. $\mathbf{h}_t$ dan $\mathbf{c}_t$ adalah \f{hidden state} dan \f{cell state} LSTM pada waktu $t$. $\mathbf{i}_t$, $\mathbf{f}_t$, $\mathbf{o}_t$, dan $\mathbf{g}_t$ masing-masing merepresentasikan \f{input gate}, \f{forget gate}, \f{output gate}, dan \f{cell gate} LSTM. $\mathbf{O}$ adalah output \f{fully connected layer}, dan $\hat{y}$ menunjukkan prediksi aktivitas.
+
+
+\section{Optimasi Model HAR}
+Proses optimasi model dilakukan melalui dua tahap utama yaitu pruning dan quantization seperti ditunjukkan pada Gambar \ref{fig:optimization}.
+
+Urutan metode kompresi yang digunakan dalam algoritma ini adalah:
+\begin{enumerate}
+
+\item \textbf{\f{Pruning}}
+\item \textbf{\f{Quantization}}
+\end{enumerate}
+Alasan penggunaan urutan ini adalah sebagai berikut:
+\begin{enumerate}
+\item \textbf{\f{Pruning}:} Proses menghapus bobot/neuron kurang penting setelah \f{Knowledge Distillation} untuk mereduksi ukuran model dengan tetap mempertahankan akurasi. Dilakukan sebelum \f{Quantization} untuk memastikan hanya bobot penting yang dikuantisasi.
+\item \textbf{\f{Quantization}:} Metode reduksi presisi parameter pada level bit, diterapkan setelah \f{Pruning} untuk optimasi ukuran model dengan minimal kehilangan informasi.
+\end{enumerate}
+Kombinasi kedua metode memungkinkan optimalisasi model HAR pada ESP32-S3 dengan \f{trade-off} antara ukuran, kecepatan, dan akurasi. \f{Fine-tuning} dilakukan setiap tahap untuk mempertahankan performa. Model optimal dipilih berdasarkan evaluasi performa dan kesesuaian dengan batasan ESP32-S3 untuk implementasi inferensi real-time.
+
+\begin{figure}[h!]
+    \centering
+    \includegraphics[width=0.9\textwidth]{assets/pics/diagram-optimization.png}
+    \caption{Alur Optimasi Model}
+    \label{fig:optimization}
+\end{figure}
+
+\subsection{Proses Pruning}
+
+\begin{algorithm}
+\caption{Sensitivity-Based Pruning for Neural Networks}
+\begin{algorithmic}[1]
+\Require Pre-trained model $M$, Pruning rate $p$, Training data $D_{train}$, Validation data $D_{val}$
+\Ensure Pruned model $M_p$
+\State Initialize sensitivity threshold $\tau$
+\For{each layer $l$ in $M$}
+    \For{each neuron/filter $i$ in layer $l$}
+        \State Compute sensitivity $S_i = |\frac{\partial L}{\partial w_i}| \cdot |w_i|$
+    \EndFor
+    \State Sort neurons/filters by $S_i$ in descending order
+    \State Determine number of neurons/filters to prune $N_p = p \cdot N_l$
+    \State Prune $N_p$ neurons/filters with lowest sensitivity
+\EndFor
+\State Fine-tune $M_p$ on $D_{train}$
+\State Evaluate $M_p$ on $D_{val}$
+\State \Return $M_p$
+\end{algorithmic}
+\end{algorithm}
+
+
+Penjelasan variabel pada proses Pruning : $M$ adalah model jaringan saraf awal yang telah dilatih sebelumnya. $p$ merupakan tingkat pemangkasan (\f{pruning rate}), yang menentukan proporsi neuron/filter yang akan dipangkas. $D_{train}$ adalah data pelatihan untuk \f{fine-tuning} setelah pemangkasan, sedangkan $D_{val}$ adalah data validasi untuk evaluasi model. $\tau$ menunjukkan ambang batas sensitivitas untuk menentukan neuron/filter mana yang akan dipangkas. $l$ mewakili layer dalam model, dan $i$ adalah indeks neuron atau filter dalam suatu layer. $S_i$ menggambarkan sensitivitas neuron atau filter ke-$i$. $L$ merupakan fungsi \f{loss}. $w_i$ adalah bobot neuron atau filter ke-$i$. $N_l$ menunjukkan jumlah total neuron atau filter dalam layer $l$, sementara $N_p$ adalah jumlah neuron atau filter yang akan dipangkas dalam suatu layer. Terakhir, $M_p$ merepresentasikan model yang telah dipangkas.
+
+\subsection{Proses Quantization}
+
+\begin{algorithm}
+\caption{Post-Training Dynamic Range Quantization (Full Integer Int8)}
+\begin{algorithmic}[1]
+\Require Pretrained model $M$, Calibration dataset $D_{cal}$, Quantization bitwidth $b=8$
+\Ensure Quantized model $M_q$
+\State Initialize quantization parameters ${s_l, z_l}$ for each layer $l$
+\For{each layer $l$ in $M$}
+\State Collect activation statistics using $D_{cal}$
+\State Compute dynamic range $[x_{min}, x_{max}]$ for activations
+\State $s_l \gets (x_{max} - x_{min}) / (2^b - 1)$
+\State $z_l \gets round(-x_{min} / s_l)$
+\EndFor
+\For{each weight tensor $W$ in $M$}
+\State Compute $s_W \gets max(abs(W)) / (2^{b-1} - 1)$
+\State $W_q \gets round(W / s_W)$
+\EndFor
+\For{each bias tensor $B$ in $M$}
+\State $s_B \gets s_l \cdot s_W$
+\State $B_q \gets round(B / s_B)$
+\EndFor
+\State Replace floating-point operations with integer operations
+\State $M_q \gets (W_q, B_q, {s_l, z_l})$
+\State \textbf{return} $M_q$
+\end{algorithmic}
+\end{algorithm}
+
+Penjelasan variabel pada proses Quantizsation : $M$ adalah model \f{pretrained} yang akan dikuantisasi. $D_{cal}$ merupakan dataset kalibrasi yang digunakan untuk mengumpulkan statistik aktivasi. $b$ menunjukkan \f{bitwidth} kuantisasi, dalam hal ini 8 untuk Int8. $s_l$ dan $z_l$ masing-masing merepresentasikan skala dan \f{zero-point} untuk kuantisasi aktivasi pada layer $l$. $x_{min}$ dan $x_{max}$ adalah nilai minimum dan maksimum dari aktivasi pada suatu layer. $W$ menggambarkan tensor bobot pada model, sedangkan $s_W$ adalah skala kuantisasi untuk bobot. $W_q$ merupakan bobot yang telah dikuantisasi. $B$ mewakili tensor bias pada model, $s_B$ adalah skala kuantisasi untuk bias, dan $B_q$ menunjukkan bias yang telah dikuantisasi. Terakhir, $M_q$ merepresentasikan model yang telah dikuantisasi.
+
+\section{Implementasi pada Perangkat Edge}
+Implementasi model HAR pada perangkat edge melibatkan beberapa tahapan penting seperti ditunjukkan pada Gambar \ref{fig:edge_implementation}. Proses ini mencakup konversi model, deployment, dan pengujian performa pada ESP32 dan ESP32-S3.
+
+\begin{figure}[h!]
+    \centering
+    \includegraphics[width=0.9\textwidth]{assets/pics/diagram-edge-implementation.png}
+    \caption{Alur Implementasi pada Perangkat Edge}
+    \label{fig:edge_implementation}
+\end{figure}
+
+\subsection{Konversi Model}
+Proses konversi model meliputi beberapa tahapan:
+\begin{enumerate}
+\item \textbf{Model Framework Conversion}
+\begin{itemize}
+\item Ekspor model dari framework pelatihan via TensorFlow
+\item Konversi model ke format TensorFlow Lite menggunakan TFLite Converter
+\item Verifikasi hasil konversi dengan pengujian akurasi
+\end{itemize}
+
+\item \textbf{Optimasi Post-Conversion}
+\begin{itemize}
+\item Implementasi kuantisasi post-training
+\item Penyesuaian format data untuk operasi fixed-point
+\item Validasi performa setelah optimasi
+\end{itemize}
+\end{enumerate}
+
+\subsection{Persiapan Perangkat}
+\begin{enumerate}
+\item \textbf{Konfigurasi ESP32}
+\begin{itemize}
+\item Instalasi ESP-IDF
+\item Konfigurasi toolchain
+\item Persiapan project template
+\end{itemize}
+
+\item \textbf{Konfigurasi ESP32-S3}
+\begin{itemize}
+\item Instalasi ESP-IDF dengan dukungan SIMD
+\item Konfigurasi toolchain khusus ESP32-S3
+\item Optimasi compiler untuk SIMD
+\end{itemize}
+\end{enumerate}
+
+\subsection{Implementasi Model}
+Implementasi model pada perangkat edge menggunakan pendekatan berikut:
+
+\begin{enumerate}
+\item \textbf{Transfer Model}
+\begin{itemize}
+\item Konversi model TFLite ke array C menggunakan xxd
+\item Integrasi model dalam project ESP-IDF
+\item Verifikasi integritas model
+\end{itemize}
+
+\item \textbf{Implementasi Inferensi}
+\begin{verbatim}
+// Inisialisasi TensorFlow Lite
+tflite::MicroInterpreter interpreter(
+    model, resolver, tensor_arena, 
+    kTensorArenaSize, error_reporter
+);
+interpreter.AllocateTensors();
+
+// Loop inferensi
+while (true) {
+    // Baca data sensor
+    read_sensor_data();
+    
+    // Pre-processing data
+    preprocess_data();
+    
+    // Jalankan inferensi
+    interpreter.Invoke();
+    
+    // Post-processing dan output
+    process_results();
+}
+\end{verbatim}
+
+\item \textbf{Optimasi Perangkat Spesifik}
+\begin{itemize}
+\item Optimasi memory layout untuk ESP32
+\item Pemanfaatan instruksi SIMD pada ESP32-S3
+\item Penyesuaian parameter inferensi
+\end{itemize}
+\end{enumerate}
+
+\subsection{Monitoring dan Pengujian}
+Sistem monitoring dan pengujian mencakup:
+
+\begin{enumerate}
+\item \textbf{Pengukuran Performa}
+\begin{itemize}
+\item Latency inferensi menggunakan timer internal
+\item Penggunaan memori melalui heap monitoring
+\item Throughput pemrosesan data
+\end{itemize}
+
+\item \textbf{Logging dan Analisis}
+\begin{itemize}
+\item Implementasi sistem logging performa
+\item Analisis stabilitas jangka panjang
+\item Monitoring konsumsi daya
+\end{itemize}
+
+\item \textbf{Validasi Hasil}
+\begin{itemize}
+\item Perbandingan hasil inferensi dengan ground truth
+\item Analisis akurasi dalam kondisi real
+\item Evaluasi reliabilitas sistem
+\end{itemize}
+\end{enumerate}
+
+Implementasi pada kedua perangkat memungkinkan perbandingan langsung antara arsitektur standar (ESP32) dan arsitektur dengan dukungan SIMD (ESP32-S3), memberikan wawasan tentang dampak hardware terhadap performa model HAR yang telah dioptimasi.
+
+\subsection{Metode Pengujian dan Evaluasi}
+
+
+Berikut adalah penjelasan detail untuk setiap tahapan  pengujian dan evaluasi:
+\begin{enumerate}
+\item \textbf{Persiapkan Dataset Pengujian}
+\begin{itemize}
+\item Gunakan subset dari dataset UCI WISDM yang belum pernah dilihat model
+\item Pastikan dataset mencakup semua kelas aktivitas
+\item Normalisasi dan pra-proses data sesuai dengan metode yang digunakan saat pelatihan
+\end{itemize}
+\item \textbf{Siapkan Model Original dan Terkompresi}
+\begin{itemize}
+    \item Load model original dan semua versi terkompresi ke PC, hanya uji model yang sudah di prune dan quantize pada ESP32 dan ESP32-S3
+    \item Pastikan semua model berjalan dengan benar pada perangkat
+\end{itemize}
+
+\item \textbf{Uji Akurasi}
+\begin{itemize}
+    \item Jalankan inferensi untuk setiap sampel dalam dataset pengujian
+    \item Hitung metrik akurasi:
+    \begin{itemize}
+        \item Accuracy = $\frac{\text{Jumlah prediksi benar}}{\text{Total sampel}} \times 100\%$
+        \item F1-score = $2 \times \frac{\text{Precision} \times \text{Recall}}{\text{Precision} + \text{Recall}}$
+        \item Confusion Matrix
+    \end{itemize}
+\end{itemize}
+
+\item \textbf{Ukur Latency}
+\begin{itemize}
+    \item Gunakan timer internal ESP32-S3 untuk mengukur waktu inferensi
+    \item Hitung rata-rata dan standar deviasi latency:
+    \begin{itemize}
+        \item Avg Latency = $\frac{\sum_{i=1}^{n} \text{Latency}_i}{n}$
+        \item Std Dev Latency = $\sqrt{\frac{\sum_{i=1}^{n} (\text{Latency}_i - \text{Avg Latency})^2}{n-1}}$
+    \end{itemize}
+\end{itemize}
+
+\item \textbf{Evaluasi Penggunaan Memori}
+\begin{itemize}
+    \item Catat ukuran model dalam flash memory
+    \item Hitung total penggunaan memori:
+    \begin{itemize}
+        \item Total Memory = Model Size
+    \end{itemize}
+\end{itemize}
+
+\item \textbf{Catat Hasil Pengujian}
+\begin{itemize}
+    \item Simpan semua hasil pengujian dalam format yang terstruktur.
+\end{itemize}
+
+\item \textbf{Analisis Perbandingan}
+\begin{itemize}
+    \item Bandingkan metrik-metrik kunci antara model original dan terkompresi:
+    \begin{itemize}
+        \item $\Delta$Accuracy = Accuracy$_\text{original}$ - Accuracy$_\text{compressed}$
+        \item Latency Improvement = $\frac{\text{Latency}_\text{original} - \text{Latency}_\text{compressed}}{\text{Latency}_\text{original}} \times 100\%$
+        \item Memory Reduction = $\frac{\text{Memory}_\text{original} - \text{Memory}_\text{compressed}}{\text{Memory}_\text{original}} \times 100\%$
+    \end{itemize}
+\end{itemize}
+
+\item \textbf{Visualisasi Hasil}
+\begin{itemize}
+    \item Buat grafik perbandingan untuk setiap metrik
+    \item Visualisasikan \f{confusion matrix} untuk model original dan terkompresi
+    \item Buat diagram radar untuk menunjukkan trade-off antar metrik
+\end{itemize}
+
+\item \textbf{Interpretasi dan Kesimpulan}
+\begin{itemize}
+    \item Analisis trade-off antara akurasi, latency, penggunaan memori, dan konsumsi daya
+    \item Identifikasi skenario di mana model terkompresi lebih unggul
+    \item Buat rekomendasi untuk penggunaan model berdasarkan kebutuhan aplikasi
+\end{itemize}
+\end{enumerate}
+
+
+\subsection{Analisis Trade-off}
+
+Berikut penjelasan detail untuk setiap tahapan analisis trade-off:
+\begin{enumerate}
+\item \textbf{Kumpulkan Data Hasil Pengujian}
+\begin{itemize}
+\item Gabungkan hasil pengujian dari semua model (original dan terkompresi)
+\item Metrik yang dikumpulkan: akurasi, latency, penggunaan memori, 
+\end{itemize}
+\item \textbf{Normalisasi Metrik}
+\begin{itemize}
+    \item Normalisasi setiap metrik ke range [0, 1] untuk memudahkan perbandingan:
+    \begin{equation}
+    \text{Normalized}_\text{metric} = \frac{\text{Value} - \text{Min}_\text{metric}}{\text{Max}_\text{metric} - \text{Min}_\text{metric}}
+    \end{equation}
+    \item Untuk metrik di mana nilai lebih rendah lebih baik (latency, memori, daya), gunakan:
+    \begin{equation}
+    \text{Normalized}_\text{metric} = 1 - \frac{\text{Value} - \text{Min}_\text{metric}}{\text{Max}_\text{metric} - \text{Min}_\text{metric}}
+    \end{equation}
+\end{itemize}
+
+\item Hitung skor AHP untuk setiap model pada ESP32 dan ESP32-S3:
+\begin{align}
+\text{Score}_\text{AHP} = & \; w_\text{accuracy} \cdot \text{Accuracy}_\text{norm} + w_\text{latency} \cdot \text{Latency}_\text{norm} + \nonumber \\
+               & \; w_\text{memory} \cdot \text{Memory}_\text{norm} 
+\label{eq:ahp-score}
+\end{align}
+di mana $w_\text{accuracy}$, $w_\text{latency}$, dan $w_\text{memory}$ adalah bobot kriteria yang ditentukan melalui perbandingan berpasangan dalam AHP.
+
+\item \textbf{Analisis AHP}
+\begin{itemize}
+    \item Lakukan perbandingan berpasangan untuk setiap kriteria (akurasi, latensi, memori)
+    \item Hitung vektor prioritas untuk mendapatkan bobot kriteria
+    \item Hitung rasio konsistensi untuk memastikan penilaian konsisten
+    \item Hitung skor AHP untuk setiap model menggunakan persamaan \ref{eq:ahp-score}
+    \item Urutkan model berdasarkan skor AHP
+\end{itemize}
+
+
+\item \textbf{Analisis Perbandingan ESP32 dan ESP32-S3}
+\begin{itemize}
+    \item Bandingkan skor AHP model-model pada ESP32 dan ESP32-S3
+    \item Identifikasi model yang memiliki peningkatan kinerja signifikan pada ESP32-S3
+    \item Analisis pengaruh SIMD terhadap skor AHP, terutama pada aspek latensi
+\end{itemize}
+
+\item \textbf{Rekomendasi Model}
+\begin{itemize}
+    \item Berdasarkan skor AHP, identifikasi model terbaik untuk ESP32 dan ESP32-S3
+    \item Pertimbangkan trade-off antara akurasi, latensi, dan penggunaan memori
+    \item Berikan rekomendasi final dengan mempertimbangkan kebutuhan spesifik aplikasi HAR
+\end{itemize}
+
+\item \textbf{Analisis Sensitivitas}
+\begin{itemize}
+    \item Variasikan bobot metrik dalam perhitungan skor trade-off
+    \item Analisis bagaimana perubahan bobot mempengaruhi peringkat model
+    \item Identifikasi model yang konsisten berkinerja baik di berbagai skenario bobot
+\end{itemize}
+
+\item \textbf{Interpretasi Hasil}
+\begin{itemize}
+    \item Identifikasi model dengan trade-off terbaik berdasarkan kebutuhan aplikasi
+    \item Analisis kelebihan dan kekurangan setiap model Pareto optimal
+    \item Buat rekomendasi untuk pemilihan model berdasarkan skenario penggunaan yang berbeda
+\end{itemize}
+\end{enumerate}
+
+\subsection{Validasi dan Verifikasi}
+
+Penjelasan detail untuk setiap tahapan validasi dan verifikasi:
+
+\begin{itemize}
+\item \textbf{Analisis Error}
+\begin{itemize}
+    \item Identifikasi dan kategorisasi tipe-tipe kesalahan prediksi
+    \item Analisis \f{confusion matrix} untuk menemukan pola misklasifikasi
+    \item Hitung metrik per kelas aktivitas:
+    \begin{align*}
+    \text{Precision} &= \frac{\text{True Positives}}{\text{True Positives} + \text{False Positives}} \\
+    \text{Recall} &= \frac{\text{True Positives}}{\text{True Positives} + \text{False Negatives}}
+    \end{align*}
+\end{itemize}
+
+\item \textbf{Dokumentasi dan Pelaporan}
+\begin{itemize}
+    \item Dokumentasikan semua prosedur validasi dan verifikasi secara detail
+    \item Buat laporan komprehensif yang mencakup metodologi, hasil, dan interpretasi
+    \item Sertakan rekomendasi untuk perbaikan dan penelitian lanjutan
+\end{itemize}
+\end{itemize}
+
+\subsection{Alat dan Teknologi yang Digunakan}
+Dalam penelitian ini, digunakan berbagai perangkat keras dan perangkat lunak untuk mengembangkan, melatih, dan menguji model Human Activity Recognition (HAR). Berikut adalah rincian alat dan teknologi yang digunakan:
+
+\begin{center}
+    \includegraphics[width=0.36\textwidth]{assets/pics/peragaan_alat.png}
+    \captionof{figure}{Gambar hardware untuk peragaan}
+    \label{fig:peragaan_alat}
+\end{center}
+
+\begin{center}
+    \includegraphics[width=0.36\textwidth]{assets/pics/Schematic.jpeg}
+    \captionof{figure}{Skematik perangkat keras}
+    \label{fig:peragaan_alat}
+\end{center}
+
+\subsubsection{Perangkat Keras}
+\begin{itemize}
+\item \textbf{Microcontroller:}
+\begin{itemize}
+\item ESP32
+\item ESP32-S3
+\end{itemize}
+\item \textbf{Sensor:}
+\begin{itemize}
+\item BM160 Inertial Measurement Unit, Gyroscope and Accelerometer in one device.
+\end{itemize}
+\item \textbf{Komputer untuk Pelatihan Model:}
+\begin{itemize}
+\item Prosesor: AMD Ryzen 5 7400F
+\item RAM: 32 GB
+\item GPU: NVIDIA RTX 3070 8GB
+\end{itemize}
+\end{itemize}
+\subsubsection{Perangkat Lunak}
+\begin{itemize}
+\item \textbf{Lingkungan Pengembangan:}
+\begin{itemize}
+\item Visual Studio Code (VSCode): Digunakan sebagai \f{Integrated Development Environment} (IDE) utama
+\item Jupyter Notebook: Untuk eksplorasi data dan prototyping model
+\end{itemize}
+\item \textbf{Frameworks Machine Learning:}
+\begin{itemize}
+    \item TensorFlow: Untuk pengembangan dan pelatihan model neural network
+    \item TensorFlow Lite: Untuk mengonversi dan mengoptimasi model untuk deployment pada ESP32 dan ESP32-S3
+\end{itemize}
+
+\item \textbf{Bahasa Pemrograman:}
+\begin{itemize}
+    \item Python: Digunakan untuk pengembangan model, analisis data, dan script pemrosesan
+\end{itemize}
+
+\item \textbf{Pengembangan Embedded:}
+\begin{itemize}
+    \item ESP-IDF (Espressif IoT Development Framework): Framework untuk pengembangan aplikasi pada ESP32 dan ESP32-S3
+\end{itemize}
+
+\item \textbf{Analisis Data dan Visualisasi:}
+\begin{itemize}
+    \item Pandas: Untuk manipulasi dan analisis data
+    \item Matplotlib dan Seaborn: Untuk visualisasi data dan hasil
+\end{itemize}
+
+\item \textbf{Version Control:}
+\begin{itemize}
+    \item Git: Untuk manajemen versi kode
+\end{itemize}
+\end{itemize}
+Kombinasi perangkat keras dan perangkat lunak ini memungkinkan untuk melakukan pengembangan model HAR yang komprehensif, mulai dari pengumpulan dan analisis data, pelatihan model menggunakan komputasi GPU yang kuat, hingga optimisasi dan deployment model pada perangkat \f{edge} . Penggunaan TensorFlow Lite memfasilitasi konversi model untuk operasi yang efisien pada perangkat dengan sumber daya terbatas, sementara ESP-IDF menyediakan toolkit yang diperlukan untuk pemrograman ESP 32 dan ESP32-S3.
+
+\subsection{Sistem Rekomendasi Aktivitas dan Estimasi Ekspenditur Kalori}
+Sistem ini mengintegrasikan model HAR untuk memberikan rekomendasi aktivitas dan estimasi kalori secara real-time. 
+
+\subsubsection{Arsitektur dan Proses Sistem}
+Sistem terdiri dari empat komponen utama: model HAR, modul rekomendasi, estimator kalori, dan antarmuka pengguna. Proses rekomendasi dilakukan dengan pengambilan data setiap 0,5 detik dengan window 1 detik (overlap 50%), inferensi menggunakan model HAR, dan agregasi hasil untuk menentukan rekomendasi final.
+
+\subsubsection{Estimasi Ekspenditur Kalori}
+Estimasi kalori dihitung menggunakan nilai MET standar dari Compendium of Physical Activities untuk enam aktivitas:
+\begin{itemize}
+\item Aktivitas dinamis: Berjalan (3,5 MET), Berlari (8,0 MET), Naik tangga (4,0 MET)
+\item Aktivitas statis: Duduk (1,3 MET), Berdiri (1,8 MET), Mengetik (1,5 MET)
+\end{itemize}
+
+Kalkulasi ekspenditur kalori menggunakan rumus:
+\begin{equation}
+E = \mathbf{MET} \times W \times T
+\end{equation}
+dengan $E$ (kkal), $\mathbf{MET}$ (nilai aktivitas), $W$ (berat badan dalam kg), dan $T$ (durasi dalam jam).
+
+Sistem divalidasi menggunakan dataset 22.000 window (11.000 detik) dengan membandingkan estimasi kalori sistem terhadap kalkulasi aktual.

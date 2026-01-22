@@ -1,0 +1,42 @@
+%
+% Halaman Abstract
+%
+% @author  Andreas Febrian
+% @version 2.1.2
+% @edit by Ichlasul Affan
+%
+
+\chapter*{ABSTRACT}
+\singlespacing
+
+\vspace*{0.2cm}
+
+% Untuk conditional statement pembimbing dua
+\def\blank{}
+
+\noindent \begin{tabular}{l l p{11.0cm}}
+	Name&: & \penulis \\
+	Study Program&: & \studyProgram \\
+	Title&: & \judulInggris \\
+	Counsellor&: & \pembimbingSatu \\
+	\ifx\blank\pembimbingDua
+	\else
+		\ &\ & \pembimbingDua \\
+	\fi
+	\ifx\blank\pembimbingTiga
+	\else
+		\ &\ & \pembimbingTiga \\
+	\fi
+\end{tabular} \\
+
+\vspace*{0.5cm}
+
+This research explores machine learning model optimization for edge device implementation, using Human Activity Recognition (HAR) as a case study. The primary focus is on model optimization techniques to enhance computational efficiency and resource utilization on constrained devices, specifically ESP32 and ESP32-S3. Five model architectures were tested as evaluation bases: Shallow Network, Deep Network , Gated Recurrent Unit (GRU), 1D Convolutional Neural Network (1DCNN), and Long Short-Term Memory-Convolutional Neural Network (LSTM-CNN). The research applies a combination of pruning and quantization techniques to optimize these models. Results show that optimization techniques can reduce model size by up to 90.43\% with minimal accuracy loss. Evaluation on ESP32 and ESP32-S3 reveals significant performance improvements after optimization, with throughput increases reaching 592.09\% on the SIMD-equipped ESP32-S3. Analysis using the Analytical Hierarchy Process (AHP) identifies the optimized 1DCNN model as the most balanced solution, with a size of 0.18 MB, latency of 17.06 ms, and accuracy of 89.56\%. This research provides a systematic framework for machine learning model optimization on edge devices, as well as deep insights into the trade-offs between computational efficiency and model accuracy.
+\\
+
+\vspace*{0.2cm}
+
+\noindent Key words: \\ uantization, Edge Computing, Pruning, Deep Learning, Model Optimization \\
+
+\setstretch{1.4}
+\newpage

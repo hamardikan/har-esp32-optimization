@@ -1,0 +1,31 @@
+# LaTeX artifacts
+*.aux
+*.log
+*.out
+*.toc
+*.lof
+*.lot
+*.bbl
+*.blg
+*.synctex.gz
+*.fdb_latexmk
+*.fls
+*.nav
+*.snm
+*.vrb
+*.bcf
+*.run.xml
+*.dvi
+*.idx
+*.ind
+*.ilg
+*.glo
+*.gls
+*.glg
+
+# macOS
+.DS_Store
+
+# IDE
+.vscode/
+.idea/

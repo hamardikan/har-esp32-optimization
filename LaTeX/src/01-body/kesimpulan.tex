@@ -1,0 +1,49 @@
+\chapter{\kesimpulan}
+\label{bab:5}
+
+\section{Kesimpulan}
+\label{sec:kesimpulan}
+
+Penelitian ini telah mengeksplorasi teknik optimasi model machine learning untuk implementasi pada perangkat edge, dengan studi kasus Human Activity Recognition (HAR). Beberapa kesimpulan utama yang dapat ditarik:
+
+\begin{enumerate}
+\item Kombinasi teknik pruning dan quantization berhasil mengurangi ukuran model hingga 90,43\% pada model 1DCNN, sambil mempertahankan akurasi di atas 89\%. Hasil ini menunjukkan efektivitas teknik optimasi untuk implementasi pada perangkat dengan sumber daya terbatas.
+
+\item Pengaruh arsitektur hardware sangat signifikan, dimana ESP32-S3 dengan kemampuan SIMD mencapai peningkatan throughput hingga 592,09\% dibandingkan ESP32 standar, mengindikasikan pentingnya optimasi hardware-specific dalam implementasi edge computing.
+
+\item Model 1DCNN setelah optimasi mencapai keseimbangan optimal dengan akurasi 89,56\%, ukuran 0,18 MB, dan latency 17,06 ms pada ESP32-S3, memenuhi kriteria implementasi praktis untuk aplikasi HAR pada perangkat edge.
+
+\item Evaluasi menggunakan AHP mengkonfirmasi 1DCNN sebagai model terbaik dengan skor 0,620671 pada ESP32-S3, memenuhi semua kriteria minimum yang ditetapkan untuk implementasi edge.
+
+\item Sistem estimasi pengeluaran kalori yang diimplementasikan mencapai akurasi dengan error -12,16\%, menunjukkan potensi aplikasi praktis meski masih memerlukan penyempurnaan lebih lanjut.
+\end{enumerate}
+
+\section{Saran}
+\label{sec:saran}
+
+Untuk pengembangan lebih lanjut, beberapa saran yang dapat diberikan:
+
+\begin{enumerate}
+\item Dataset dan Pengujian
+\begin{itemize}
+\item Eksplorasi dataset yang lebih beragam dan representatif
+\item Pengujian dalam berbagai kondisi lingkungan
+\item Evaluasi jangka panjang untuk stabilitas sistem
+\end{itemize}
+
+\item Optimasi dan Pengembangan
+\begin{itemize}
+\item Investigasi teknik optimasi lanjutan seperti neural architecture search
+\item Pengembangan framework otomasi untuk optimasi model
+\item Integrasi dengan sistem monitoring kesehatan
+\end{itemize}
+
+\item Aspek Implementasi
+\begin{itemize}
+\item Pengembangan mekanisme perlindungan data
+\item Optimasi konsumsi daya untuk penggunaan jangka panjang
+\item Penyempurnaan antarmuka pengguna untuk kemudahan konfigurasi
+\end{itemize}
+\end{enumerate}
+
+Penelitian ini diharapkan dapat menjadi landasan pengembangan sistem machine learning yang lebih efisien pada perangkat edge, mendukung inovasi dalam berbagai aplikasi IoT dan kesehatan.
